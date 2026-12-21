@@ -5,3 +5,4 @@ django-unfold==0.69.0
 inflect==7.5.0
 whitenoise==6.11.0
 django-microsoft-sso
+reportlab==5.1.3

@@ -7,6 +7,9 @@ from inventory.models import ItemCategory
 
 
 class DashboardFilterForm(forms.Form):
+    mode = forms.ChoiceField(choices=[('dashboard', 'Dashboard'), ('export', 'Export')], required=False,
+                             widget=forms.HiddenInput(attrs={'x-bind:value': 'requestedMode'}))
+    export_page = forms.IntegerField(min_value=1, required=False)
     start_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date", "class": "ui-input"}))
     end_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date", "class": "ui-input"}))
     category = forms.ModelChoiceField(
@@ -34,6 +37,7 @@ class DashboardFilterForm(forms.Form):
         data.setdefault("start_date", (today - timedelta(days=29)).isoformat())
         data.setdefault("end_date", today.isoformat())
         data.setdefault("report", "history")
+        data.setdefault('mode', 'dashboard')
         data.setdefault("summary_size", 6)
         data.setdefault("history_size", 8)
         super().__init__(data=data, **kwargs)

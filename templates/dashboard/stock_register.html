@@ -1,0 +1,6 @@
+<div class="ui-table-scroll"><table class="ui-export-table ui-export-stock"><thead><tr><th>Item</th><th class="ui-number">Stock</th></tr></thead><tbody>
+    {% for row in rows %}
+        {% ifchanged row.category %}<tr class="ui-export-category"><th colspan="2">{{ row.category }}</th></tr>{% endifchanged %}
+        <tr><td>{{ row.name }}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.stock %}</td></tr>
+    {% empty %}<tr><td colspan="2">No items</td></tr>{% endfor %}
+</tbody></table></div>

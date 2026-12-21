@@ -20,9 +20,10 @@ from django.conf.urls.static import static
 from django.conf import settings
 from django.shortcuts import redirect
 
-from core.views import dashboard
+from core.views import dashboard, dashboard_pdf
 
 urlpatterns = [
+    path('admin/dashboard/export.pdf', dashboard_pdf, name='dashboard-pdf'),
     path('admin/', dashboard, name='dashboard'),
     path('admin/inventory/', lambda request: redirect('/admin', permanent=True)),
     path('admin/', admin.site.urls),
