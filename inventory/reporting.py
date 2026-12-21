@@ -86,7 +86,7 @@ def build_report(filters):
     deposits = StockMovement.objects.filter(
         movement_type='DEPOSIT', timestamp__gte=start, timestamp__lt=end, timestamp__lte=generated,
         supplier__isnull=False,
-    )
+    ).filter(Q(purpose__name__iexact='Purchase') | Q(purpose__name__iexact='Purchase Order'))
     if filters['category']:
         deposits = deposits.filter(item__category=filters['category'])
     # unit_price is per recorded unit: a packed deposit's price is per pack.

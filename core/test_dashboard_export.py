@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from inventory.forms import DashboardFilterForm
-from inventory.models import Item, ItemCategory, StockMovement, Supplier
+from inventory.models import Item, ItemCategory, StockMovement, StockMovementPurpose, Supplier
 from inventory.reporting import build_report, category_chart, quantity_parts
 
 
@@ -21,6 +21,7 @@ class DashboardExportTests(TestCase):
         cls.paper = ItemCategory.objects.create(name='Paper')
         cls.ink = ItemCategory.objects.create(name='Ink')
         cls.supplier = Supplier.objects.create(name='Paper supply')
+        cls.purchase = StockMovementPurpose.objects.create(name='Purchase Order')
         cls.item = Item.objects.create(name='Bond paper A4', category=cls.paper, individual_uom='sheet',
                                       pack_uom='ream', pack_quantity=500)
         cls.other = Item.objects.create(name='Ink cyan', category=cls.ink, individual_uom='bottle',
@@ -36,6 +37,7 @@ class DashboardExportTests(TestCase):
 
     @classmethod
     def move(cls, item, kind, quantity, day, **kwargs):
+        kwargs.setdefault('purpose', cls.purchase)
         return StockMovement.objects.create(item=item, user=cls.user, movement_type=kind, quantity=quantity,
             timestamp=timezone.make_aware(datetime.combine(day, time(12))), **kwargs)
 
@@ -98,6 +100,34 @@ class DashboardExportTests(TestCase):
         report = self.report()
         self.assertEqual(report['missing_prices'], 1)
         self.assertEqual(report['suppliers'][0]['value'], Decimal('750'))
+
+    def test_supplier_totals_exclude_non_purchase_and_unclassified_deposits(self):
+        for name in ['Initial Value', 'Correction', 'Return', 'Purchase Return', 'Others']:
+            purpose = StockMovementPurpose.objects.create(name=name)
+            self.move(self.other, 'DEPOSIT', 10, self.start, supplier=self.supplier,
+                      unit_price=Decimal('123.45'), purpose=purpose)
+            self.move(self.other, 'DEPOSIT', 1, self.start, supplier=self.supplier, purpose=purpose)
+        self.move(self.other, 'DEPOSIT', 10, self.start, supplier=self.supplier,
+                  unit_price=Decimal('123.45'), purpose=None)
+        report = self.report()
+        self.assertEqual(report['suppliers'][0]['value'], Decimal('750'))
+        self.assertEqual(report['missing_prices'], 0)
+
+    def test_purchase_alias_case_and_inactive_historical_purpose_are_supported(self):
+        purchase = StockMovementPurpose.objects.create(name='pUrChAsE', is_active=False)
+        self.move(self.other, 'DEPOSIT', 2, self.start, supplier=self.supplier,
+                  unit_price=Decimal('12.34'), purpose=purchase)
+        StockMovementPurpose.objects.filter(pk=self.purchase.pk).update(is_active=False)
+        self.assertEqual(self.report()['suppliers'][0]['value'], Decimal('774.68'))
+
+    def test_supplier_purchase_values_respect_dates_and_category(self):
+        self.move(self.other, 'DEPOSIT', 2, self.start, supplier=self.supplier, unit_price=Decimal('10.25'))
+        self.move(self.item, 'DEPOSIT', 2, self.start - timedelta(days=1),
+                  supplier=self.supplier, unit_price=Decimal('999'))
+        self.move(self.item, 'DEPOSIT', 2, self.end + timedelta(days=1),
+                  supplier=self.supplier, unit_price=Decimal('999'))
+        self.assertEqual(self.report()['suppliers'][0]['value'], Decimal('770.50'))
+        self.assertEqual(self.report(category=self.paper.pk)['suppliers'][0]['value'], Decimal('750'))
 
     def test_preview_paginates_across_sections_and_ignores_dashboard_page_sizes(self):
         response = self.client.get(reverse('dashboard'), {**self.params, 'summary_size': 6, 'history_size': 8}, HTTP_HX_REQUEST='true')
