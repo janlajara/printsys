@@ -39,7 +39,7 @@
                     {% else %}<p class="ui-export-empty">No transactions</p>{% endif %}
                 </section>
                 <section>
-                    <h4>Top 5 suppliers</h4>
+                    <h4>Top 10 suppliers</h4>
                     <div class="ui-table-scroll"><table class="ui-export-table"><thead><tr><th>Supplier</th><th class="ui-number">Purchases (₱)</th></tr></thead><tbody>
                         {% for row in inventory_report.suppliers %}<tr><td>{{ row.supplier__name }}</td><td class="ui-number">{{ row.value_display }}</td></tr>{% empty %}<tr><td colspan="2">No priced supplier deposits</td></tr>{% endfor %}
                     </tbody></table></div>
@@ -47,7 +47,7 @@
                 </section>
             </div>
             <section class="ui-export-top-items">
-                <h4>Top 5 items</h4>
+                <h4>Top 10 items</h4>
                 <div class="ui-table-scroll"><table class="ui-export-table"><thead><tr><th>Item</th><th class="ui-number">In</th><th class="ui-number">Out</th><th class="ui-number">Transactions</th></tr></thead><tbody>
                     {% for row in inventory_report.top_items %}<tr><td>{{ row.name }}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.incoming %}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.outgoing %}</td><td class="ui-number">{{ row.transactions }}</td></tr>{% empty %}<tr><td colspan="4">No transactions</td></tr>{% endfor %}
                 </tbody></table></div>

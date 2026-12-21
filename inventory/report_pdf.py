@@ -188,7 +188,7 @@ def summary(pdf, report, top):
         text.drawOn(pdf, MARGIN + 12, legend_y + 6 - height)
         legend_y -= height + 6
     x = MARGIN + left_width + 18
-    heading(pdf, 'Top 5 suppliers', x, top)
+    heading(pdf, 'Top 10 suppliers', x, top)
     supplier_bottom = draw_table(pdf, ['Supplier', 'Purchases (₱)'],
                                 [[r['supplier__name'], r['value_display']] for r in report['suppliers']],
                                 [left_width * .60, left_width * .40], x, top - 12)
@@ -198,7 +198,7 @@ def summary(pdf, report, top):
         note.drawOn(pdf, x, supplier_bottom - h - 8)
         supplier_bottom -= h + 8
     items_top = min(top - 230, legend_y - 28, supplier_bottom - 28)
-    heading(pdf, 'Top 5 items', MARGIN, items_top)
+    heading(pdf, 'Top 10 items', MARGIN, items_top)
     draw_table(pdf, ['Item', 'In', 'Out', 'Transactions'],
                [[r['name'], r['incoming'], r['outgoing'], str(r['transactions'])] for r in report['top_items']],
                [CONTENT * .40, CONTENT * .23, CONTENT * .23, CONTENT * .14], MARGIN, items_top - 12)

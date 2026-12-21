@@ -67,6 +67,8 @@ def build_report(filters):
         register.append(row)
         if filters['category'] and item.category_id != filters['category'].pk:
             continue
+        if not item.transactions:
+            continue
         row = {**row, 'opening': quantity_parts(item.opening, item),
                'incoming': quantity_parts(item.incoming, item),
                'outgoing': quantity_parts(item.outgoing, item),
@@ -94,9 +96,9 @@ def build_report(filters):
     ).order_by(F('value').desc(nulls_last=True), 'supplier__name', 'supplier_id'))
     missing_prices = sum(row['unpriced'] for row in suppliers)
     top_suppliers = [dict(row, value_display=f"{row['value']:,.2f}")
-                     for row in suppliers if row['value'] is not None][:5]
+                     for row in suppliers if row['value'] is not None][:10]
     top_items = sorted((row for row in balances if row['transactions']),
-                       key=lambda row: (-row['transactions'], row['name'], row['id']))[:5]
+                       key=lambda row: (-row['transactions'], row['name'], row['id']))[:10]
     report = {'start': filters['start_date'], 'end': filters['end_date'], 'generated': timezone.localtime(generated),
               'scope': str(filters['category'] or 'All categories'),
               'top_items': top_items, 'suppliers': top_suppliers, 'missing_prices': missing_prices,

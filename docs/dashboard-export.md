@@ -6,12 +6,15 @@ and supplier values. Apply returns to page one. Page controls run through the
 entire report; Download PDF always includes every report page, independently of
 dashboard row limits. Turning Export off restores normal dashboard panels.
 
+Reconciliation includes only items with transactions in the selected period.
+
 The current-stock appendix always includes the complete item catalogue, including
 zero-stock items and items without activity. Its timestamp is separate from the
 historical closing balance. All arithmetic uses individual units and the pack
 conversion saved on each movement. Display uses each item's current pack size.
 
-The summary ranks five items by deposit-plus-withdrawal transaction count. The
+The summary ranks up to ten items by deposit-plus-withdrawal transaction count and
+up to ten suppliers by purchase value. The
 pie counts all filtered transactions; with more than six categories, the smaller
 categories are combined into Other categories. Supplier purchases sum recorded
 supplier deposits at `quantity * unit_price`, since a packed deposit's price is

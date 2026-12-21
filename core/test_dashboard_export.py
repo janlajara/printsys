@@ -62,17 +62,35 @@ class DashboardExportTests(TestCase):
         self.assertIn(self.other.pk, [r['id'] for r in report['register']])
         self.assertEqual(len(report['register']), 57)
 
-    def test_top_five_rank_by_count_and_suppliers_by_recorded_value(self):
-        for n in range(7):
+    def test_reconciliation_excludes_inactive_items_but_keeps_net_zero_activity(self):
+        self.move(self.items[0], 'DEPOSIT', 5, self.start - timedelta(days=1))
+        self.move(self.items[1], 'DEPOSIT', 5, self.end + timedelta(days=1))
+        self.move(self.items[2], 'DEPOSIT', 10, self.start)
+        self.move(self.items[2], 'WITHDRAW', 10, self.end)
+        report = self.report()
+        ids = [row['id'] for row in report['balances']]
+        self.assertNotIn(self.items[0].pk, ids)
+        self.assertNotIn(self.items[1].pk, ids)
+        self.assertNotIn(self.items[3].pk, ids)
+        self.assertIn(self.items[2].pk, ids)
+        self.assertEqual(len(report['register']), 57)
+
+    def test_summary_lists_only_available_entries_up_to_ten(self):
+        report = self.report()
+        self.assertEqual(len(report['top_items']), 2)
+        self.assertEqual(len(report['suppliers']), 1)
+
+    def test_top_ten_rank_by_count_and_suppliers_by_recorded_value(self):
+        for n in range(12):
             supplier = Supplier.objects.create(name=f'Supplier {n}')
             self.move(self.items[n], 'DEPOSIT', 1, self.start, supplier=supplier, unit_price=1000 + n)
             for _ in range(n):
                 self.move(self.items[n], 'DEPOSIT', 1, self.start)
         report = self.report()
-        self.assertEqual(len(report['top_items']), 5)
-        self.assertEqual([r['transactions'] for r in report['top_items']], [7, 6, 5, 4, 3])
-        self.assertEqual(len(report['suppliers']), 5)
-        self.assertEqual(report['suppliers'][0]['value'], Decimal('1006'))
+        self.assertEqual(len(report['top_items']), 10)
+        self.assertEqual([r['transactions'] for r in report['top_items']], list(range(12, 2, -1)))
+        self.assertEqual(len(report['suppliers']), 10)
+        self.assertEqual(report['suppliers'][0]['value'], Decimal('1011'))
 
     def test_missing_prices_are_not_fabricated_and_zero_prices_are_valid(self):
         self.move(self.other, 'DEPOSIT', 2, self.start, supplier=self.supplier)
@@ -85,8 +103,8 @@ class DashboardExportTests(TestCase):
         response = self.client.get(reverse('dashboard'), {**self.params, 'summary_size': 6, 'history_size': 8}, HTTP_HX_REQUEST='true')
         self.assertEqual(response.status_code, 200)
         report = response.context['inventory_report']
-        self.assertEqual(len(report['balances']), 57)
-        self.assertGreater(len(report['pages']), 3)
+        self.assertEqual(len(report['balances']), 2)
+        self.assertGreater(len(report['pages']), 2)
         seen = []
         for n, page in enumerate(report['pages'], 1):
             response = self.client.get(reverse('dashboard'), {**self.params, 'export_page': n}, HTTP_HX_REQUEST='true')
@@ -153,6 +171,8 @@ class DashboardExportTests(TestCase):
     def test_display_names_are_sorted_within_categories(self):
         a = Item.objects.create(name='Same name', attributes={'size': 'Z'}, category=self.paper, individual_uom='sheet')
         b = Item.objects.create(name='Same name', attributes={'size': 'A'}, category=self.paper, individual_uom='sheet')
+        self.move(a, 'DEPOSIT', 1, self.start)
+        self.move(b, 'DEPOSIT', 1, self.start)
         report = self.report()
         for key in ['balances', 'register']:
             ids = [r['id'] for r in report[key]]
@@ -174,12 +194,13 @@ class DashboardExportTests(TestCase):
         self.assertEqual(row['incoming'], ['2 boxes', '3 bottles'])
 
     def test_long_names_have_measured_pagination(self):
+        baseline = len(self.report()['pages'])
         for item in self.items:
             item.name = ('Long inventory description ' * 8) + str(item.pk)
         Item.objects.bulk_update(self.items, ['name'])
         report = self.report()
-        self.assertGreater(len(report['pages']), 7)
-        self.assertEqual(sum(len(page['rows']) for page in report['pages'] if page['kind'] == 'balances'), 57)
+        self.assertGreater(len(report['pages']), baseline)
+        self.assertEqual(sum(len(page['rows']) for page in report['pages'] if page['kind'] == 'balances'), 2)
 
     def test_tables_fill_available_height_without_fixed_row_caps(self):
         from io import BytesIO
