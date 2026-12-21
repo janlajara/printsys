@@ -116,5 +116,6 @@ class InventoryModelTests(TestCase):
             movement_type=StockMovement.DEPOSIT,
             quantity=3,
             is_packed=True,
+            pack_quantity=self.item.pack_quantity,
         )
         self.assertEqual(movement.quantity_in_individual_units, 30)
