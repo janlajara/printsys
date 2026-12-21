@@ -1,198 +1,69 @@
 {% extends 'unfold/layouts/base_simple.html' %}
+{% load unfold %}
 
-{% load i18n unfold %}
-
-{% block title %}
-    {% if subtitle %}
-        {{ subtitle }} |
-    {% endif %}
-
-    {{ title }} | {{ site_title|default:_('PrintSys') }}
-{% endblock %}
+{% block title %}Dashboard | {{ site_title }}{% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const today = new Date().toISOString().split('T')[0];
-            const start_date = document.getElementById("start_date");
-            const end_date = document.getElementById("end_date");
-            
-            start_date.setAttribute('max', "{{request.session.dashboard_end_date}}" || today);
-            end_date.setAttribute('max', today);
-            if ("{{request.session.dashboard_start_date}}") {
-                end_date.setAttribute('min', "{{request.session.dashboard_start_date}}")
-            }
-
-            end_date.addEventListener('change', (event) => {
-                start_date.setAttribute('max', event.target.value)
-            })
-            start_date.addEventListener('change', (event) => {
-                end_date.setAttribute('min', event.target.value)
-            })
-        })
-
-
-        function isDateRangeValid(startInput, endInput) {
-            const errorMsg = document.getElementById("error-message");
-            const startDate = new Date(startInput);
-            const endDate = new Date(endInput);
-
-            // Reset previous error message
-            errorMsg.style.display = "none";
-            errorMsg.textContent = "";
-
-            if (isNaN(startDate) || isNaN(endDate)) {
-                errorMsg.textContent = "Please select both start and end dates.";
-                errorMsg.style.display = "block";
-                return false;
-            }
-
-            if (endDate < startDate) {
-                errorMsg.textContent = "End date cannot be earlier than start date.";
-                errorMsg.style.display = "block";
-                endInput.focus();
-                return false;
-            }
-
-            return true; // form submits normally
-        }
-
-        async function saveDateRange() {
-            const start_date = document.getElementById("start_date").value;
-            const end_date = document.getElementById("end_date").value;
-
-            if (!isDateRangeValid(start_date, end_date)) {
-                return;
-            }
-
-            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-
-            await fetch("{% url 'dashboard_set_date_range' %}", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": csrfToken
-                },
-                credentials: "same-origin",
-                body: JSON.stringify({ start_date, end_date })
-            });
-            window.location.reload();
-        }
-    </script>
+    {% include 'components/reactive/assets.html' %}
 {% endblock %}
 
 {% block branding %}
-    {% include "unfold/helpers/site_branding.html" %}
+    {% include 'unfold/helpers/site_branding.html' %}
 {% endblock %}
 
 {% block content %}
-    {% component "unfold/components/container.html" %}
+    {% component 'unfold/components/container.html' %}
+        <section id="dashboard" class="ui-reactive ui-dashboard" x-data="reactiveRegion"
+                 hx-sync="this:replace" hx-history="false"
+                 x-bind:aria-busy="busy ? 'true' : 'false'"
+                 x-on:htmx:before-request.camel="begin($event)"
+                 x-on:htmx:after-request.camel="finish($event)"
+                 x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'">
+            <div x-data="reportTabs" data-report="{{ filter_form.report.value|default:'history' }}"
+                 data-summary-size="{{ filter_form.summary_size.value|default:'6' }}"
+                 data-history-size="{{ filter_form.history_size.value|default:'8' }}"
+                 x-on:report-selected.window="update($event.detail)">
+                <div class="ui-page-heading">
+                    <h1 class="text-2xl font-semibold text-font-important-light dark:text-font-important-dark">Dashboard</h1>
+                    {% include 'components/reactive/request_status.html' %}
+                </div>
 
-
-        <div class="my-4 flex justify-between flex-col sm:flex-row">
-            <div class="text-2xl font-semibold text-font-important-light dark:text-font-important-dark mb-4 sm:my-auto">Dashboard</div>
-            <div>
-                <form id="dateRangeForm" class="flex flex-wrap my-auto gap-2">
-                    {% csrf_token %}
-                    <div class="flex gap-1 flex-wrap sm:flex-nowrap">
-                        <div class="flex gap-1">
-                            <label class="font-semibold text-font-important-light text-sm dark:text-font-important-dark flex items-center">Start</label>
-                            <input type="date" id="start_date" name="start_date" value="{{ request.session.dashboard_start_date|default:'' }}"
-                                class="w-full border border-base-200 bg-white font-medium min-w-20 placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 group-[.errors]:border-red-600 focus:group-[.errors]:outline-red-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:group-[.errors]:border-red-500 dark:focus:group-[.errors]:outline-red-500 dark:scheme-dark group-[.primary]:border-transparent disabled:!bg-base-50 dark:disabled:!bg-base-800 px-3 py-2">
-                        </div>
-
-                        <div class="flex gap-1"> 
-                            <label class="font-semibold text-font-important-light text-sm dark:text-font-important-dark flex items-center">End</label>
-                            <input type="date" id="end_date" name="end_date" value="{{ request.session.dashboard_end_date|default:'' }}"
-                                class="w-full border border-base-200 bg-white font-medium min-w-20 placeholder-base-400 rounded-default shadow-xs text-font-default-light text-sm focus:outline-2 focus:-outline-offset-2 focus:outline-primary-600 group-[.errors]:border-red-600 focus:group-[.errors]:outline-red-600 dark:bg-base-900 dark:border-base-700 dark:text-font-default-dark dark:group-[.errors]:border-red-500 dark:focus:group-[.errors]:outline-red-500 dark:scheme-dark group-[.primary]:border-transparent disabled:!bg-base-50 dark:disabled:!bg-base-800 px-3 py-2">
-                        </div>
+                <form method="get" action="{% url 'dashboard' %}" id="dashboard-filters"
+                      class="ui-filter-bar" x-data="dateRangeFilter" x-ref="dateRangeForm"
+                      x-on:input="if ($event.target.type === 'date') range = 'custom'"
+                      hx-get="{% url 'dashboard' %}" hx-target="#dashboard-results" hx-swap="innerHTML">
+                    {{ filter_form.report }}
+                    {{ filter_form.summary_size }}
+                    {{ filter_form.history_size }}
+                    <div class="ui-field">
+                        <label for="dashboard-date-preset">Date range</label>
+                        <select id="dashboard-date-preset" class="ui-input" x-model="range"
+                                x-on:change="preset($event.target.value)">
+                            <option value="today">Today</option>
+                            <option value="week">Last 7 days</option>
+                            <option value="month">This month</option>
+                            <option value="year">This year</option>
+                            <option value="thirty">Last 30 days</option>
+                            <option value="custom">Custom</option>
+                        </select>
                     </div>
-                    <button type="button" onclick="saveDateRange()" class="bg-primary-600 block border border-transparent cursor-pointer font-medium px-3 py-2 rounded-default text-white grow">Apply</button>
-                    
+                    {% include 'components/reactive/date_range.html' with form=filter_form %}
+                    <div class="ui-field">
+                        <label for="{{ filter_form.category.id_for_label }}">Category</label>
+                        {{ filter_form.category }}
+                    </div>
+                    <button type="submit" class="ui-button ui-button-primary">Apply</button>
                 </form>
-                <p id="error-message" class="text-right" style="color: red; display: none;"></p>
+                <div id="dashboard-filter-errors" data-ui-form-errors aria-live="polite">
+                    {% include 'components/reactive/form_errors.html' with form=filter_form %}
+                </div>
+                {% include 'components/reactive/request_error.html' %}
+
+                <div id="dashboard-results" data-ui-results>
+                    {% if report_url %}{% include 'dashboard/results.html' %}{% endif %}
+                </div>
             </div>
-        </div>
-
-        <!--
-        {% tab_list "dashboard" %}
-        -->
-        {% component "unfold/components/dashboard_inventory.html" with component_class="InventoryDashboard" %}{% endcomponent %}
-
-
-        <!-- 
-        <div class="grid gap-4 grid-cols-2 lg:grid-cols-4 my-4">
-            {% component "unfold/components/card.html" %}
-                <div class="flex justify-between flex-col-reverse gap-1 sm:gap-0 sm:flex-row">
-                    {% component "unfold/components/text.html" %}
-                        Total chat messages
-                    {% endcomponent %}
-                    <div class="flex justify-end">
-                        <span class="inline-block font-semibold h-6 leading-6 px-2 rounded-default text-[11px] uppercase whitespace-nowrap
-                            bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400">
-                            {{ dashboard.days_difference_label }}
-                        </span>
-                    </div>
-                </div>
-                {% component "unfold/components/title.html" %}
-                    {{ dashboard.chat_messages_total_count|default:"0" }}
-                {% endcomponent %}
-            {% endcomponent %}
-
-            {% component "unfold/components/card.html" %}  
-                <div class="flex justify-between flex-col-reverse gap-1 sm:gap-0 sm:flex-row">
-                    {% component "unfold/components/text.html" %}
-                        Total chat conversations
-                    {% endcomponent %}
-                    <div class="flex justify-end">
-                        <span class="inline-block font-semibold h-6 leading-6 px-2 rounded-default text-[11px] uppercase whitespace-nowrap
-                            bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-400">
-                            {{ dashboard.days_difference_label }}
-                        </span>
-                    </div>
-                </div>
-                {% component "unfold/components/title.html" %}
-                    {{ dashboard.chat_sessions_total_count|default:"0" }}
-                {% endcomponent %}
-            {% endcomponent %}
-            
-        </div>
-
-        {% component "unfold/components/flex.html" with class="my-4 gap-4 grid md:grid-cols-2" %}
-
-            {% component "unfold/components/card.html" %}
-                {% component "unfold/components/text.html" %}
-                    Number of questions sent by users
-                {% endcomponent %}
-                {% component "unfold/components/title.html" with class="mb-8" %}
-                    {{ dashboard.num_of_questions_by_users_count|default:"0" }}
-                {% endcomponent %}
-                {% component "unfold/components/chart/line.html" with data=dashboard.num_of_questions_by_users_line_chart %}{% endcomponent %}    
-            {% endcomponent %}
-
-            {% component "unfold/components/card.html" %}
-                {% component "unfold/components/text.html" %}
-                    Number of chat conversations
-                {% endcomponent %}
-                {% component "unfold/components/title.html" with class="mb-8" %}
-                    {{ dashboard.chat_sessions_total_count|default:"0" }}
-                {% endcomponent %}
-                {% component "unfold/components/chart/line.html" with data=dashboard.num_of_sessions_line_chart %}{% endcomponent %}    
-            {% endcomponent %}
-
-        {% endcomponent %}
-
-        {% component "unfold/components/flex.html" with class="my-4 gap-4 grid md:grid-cols-2" %}
-            {% component "unfold/components/card.html" with title="AI Persona Stats" %}
-                {% component "unfold/components/table.html" with table=dashboard.totals_per_chatbot_table card_included=1 striped=1 %}{% endcomponent %}
-            {% endcomponent %}
-
-            {% component "unfold/components/card.html" with title="Top 10 Users" %}
-                {% component "unfold/components/table.html" with table=dashboard.top_users_table card_included=1 striped=1 %}{% endcomponent %}
-            {% endcomponent %}
-        {% endcomponent %}
-    -->
-
+        </section>
     {% endcomponent %}
 {% endblock %}
