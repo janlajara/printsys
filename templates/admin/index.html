@@ -21,9 +21,11 @@
                  x-on:htmx:after-request.camel="finish($event)"
                  x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'">
             <div x-data="reportTabs" data-report="{{ filter_form.report.value|default:'history' }}"
+                 data-mode="{% if export_mode %}export{% else %}dashboard{% endif %}"
                  data-summary-size="{{ filter_form.summary_size.value|default:'6' }}"
                  data-history-size="{{ filter_form.history_size.value|default:'8' }}"
-                 x-on:report-selected.window="update($event.detail)">
+                 x-on:report-selected.window="update($event.detail)"
+                 x-on:htmx:after-request.camel="if (!$event.detail.successful) requestedMode = exportMode ? 'export' : 'dashboard'">
                 <div class="ui-page-heading">
                     <h1 class="text-2xl font-semibold text-font-important-light dark:text-font-important-dark">Dashboard</h1>
                     {% include 'components/reactive/request_status.html' %}
@@ -31,9 +33,11 @@
 
                 <form method="get" action="{% url 'dashboard' %}" id="dashboard-filters"
                       class="ui-filter-bar" x-data="dateRangeFilter" x-ref="dateRangeForm"
+                      x-on:change="filtersDirty = true" x-on:input="filtersDirty = true"
                       x-on:input="if ($event.target.type === 'date') range = 'custom'"
                       hx-get="{% url 'dashboard' %}" hx-target="#dashboard-results" hx-swap="innerHTML">
                     {{ filter_form.report }}
+                    {{ filter_form.mode }}
                     {{ filter_form.summary_size }}
                     {{ filter_form.history_size }}
                     <div class="ui-field">
@@ -53,7 +57,18 @@
                         <label for="{{ filter_form.category.id_for_label }}">Category</label>
                         {{ filter_form.category }}
                     </div>
-                    <button type="submit" class="ui-button ui-button-primary">Apply</button>
+                    <div class="ui-filter-actions">
+                        <button type="submit" class="ui-button ui-button-primary">Apply</button>
+                        <span class="ui-filter-divider" aria-hidden="true"></span>
+                        <button type="button" x-cloak
+                                class="ui-button ui-export-toggle" aria-controls="dashboard-results"
+                                aria-pressed="{% if export_mode %}true{% else %}false{% endif %}"
+                                x-bind:aria-pressed="exportMode ? 'true' : 'false'"
+                                x-bind:disabled="busy" x-on:click="toggleExport($el)">
+                            Export <span class="ui-export-check" aria-hidden="true">✓</span>
+                        </button>
+                        <noscript><button type="submit" class="ui-button" name="mode" value="{% if export_mode %}dashboard{% else %}export{% endif %}">Export</button></noscript>
+                    </div>
                 </form>
                 <div id="dashboard-filter-errors" data-ui-form-errors aria-live="polite">
                     {% include 'components/reactive/form_errors.html' with form=filter_form %}
@@ -61,7 +76,7 @@
                 {% include 'components/reactive/request_error.html' %}
 
                 <div id="dashboard-results" data-ui-results>
-                    {% if report_url %}{% include 'dashboard/results.html' %}{% endif %}
+                    {% if report_url %}{% if export_mode %}{% include 'dashboard/export.html' %}{% else %}{% include 'dashboard/results.html' %}{% endif %}{% endif %}
                 </div>
             </div>
         </section>

@@ -1,0 +1,71 @@
+<section class="ui-export" aria-label="Report preview">
+    <div class="ui-export-toolbar">
+        <h2>Report preview</h2>
+        <nav class="ui-export-pages" aria-label="Report pages">
+            {% if export_previous %}<a class="ui-button" href="{{ export_previous }}" hx-get="{{ export_previous }}" hx-target="#dashboard-results" aria-label="Previous report page">←</a>{% else %}<button class="ui-button" disabled aria-label="Previous report page">←</button>{% endif %}
+            <form action="{% url 'dashboard' %}" method="get" hx-get="{% url 'dashboard' %}" hx-target="#dashboard-results" hx-trigger="change">
+                <input type="hidden" name="mode" value="export">
+                <input type="hidden" name="start_date" value="{{ inventory_report.start|date:'Y-m-d' }}">
+                <input type="hidden" name="end_date" value="{{ inventory_report.end|date:'Y-m-d' }}">
+                {% if filter_form.category.value %}<input type="hidden" name="category" value="{{ filter_form.category.value }}">{% endif %}
+                <input type="hidden" name="report" value="{{ active_report }}">
+                <input type="hidden" name="summary_size" value="{{ summary_size }}">
+                <input type="hidden" name="history_size" value="{{ history_size }}">
+                <select class="ui-input" name="export_page" aria-label="Report page" onchange="if (!window.htmx) this.form.submit()">
+                    {% for option in export_options %}<option value="{{ option.number }}" {% if option.number == export_number %}selected{% endif %}>Page {{ option.number }} of {{ export_count }}</option>{% endfor %}
+                </select>
+                <noscript><button class="ui-button" type="submit">Go</button></noscript>
+            </form>
+            {% if export_next %}<a class="ui-button" href="{{ export_next }}" hx-get="{{ export_next }}" hx-target="#dashboard-results" aria-label="Next report page">→</a>{% else %}<button class="ui-button" disabled aria-label="Next report page">→</button>{% endif %}
+        </nav>
+        <a href="{{ export_pdf_url }}" class="ui-button ui-button-primary ui-pdf-download"
+           x-bind:aria-disabled="filtersDirty || busy ? 'true' : 'false'"
+           x-on:click="if (filtersDirty || busy) $event.preventDefault()">Download PDF ↓</a>
+    </div>
+    <article class="ui-report-paper">
+        <h3>{{ export_current.title }}</h3>
+        {% if export_current.kind == 'summary' %}
+            <div class="ui-export-summary-row">
+                <section class="ui-export-chart">
+                    <h4>Transactions by category</h4>
+                    {% if inventory_report.categories %}
+                        <svg viewBox="0 0 180 180" class="ui-export-pie" role="img" aria-label="Transactions by category">
+                            {% for slice in inventory_report.categories %}
+                                {% if slice.single %}<circle cx="90" cy="90" r="84" fill="{{ slice.color }}"/>{% else %}<path d="{{ slice.path }}" fill="{{ slice.color }}"/>{% endif %}
+                            {% endfor %}
+                            {% for slice in inventory_report.categories %}<text x="{{ slice.x|floatformat:4 }}" y="{{ slice.y|floatformat:4 }}" text-anchor="middle" dominant-baseline="central">{{ slice.percent }}%</text>{% endfor %}
+                        </svg>
+                        <div class="ui-export-legend">{% for slice in inventory_report.categories %}<span aria-label="{{ slice.name }}: {{ slice.percent }} percent, {{ slice.count }} transactions"><i style="background:{{ slice.color }}" aria-hidden="true"></i>{{ slice.name }}</span>{% endfor %}</div>
+                    {% else %}<p class="ui-export-empty">No transactions</p>{% endif %}
+                </section>
+                <section>
+                    <h4>Top 5 suppliers</h4>
+                    <div class="ui-table-scroll"><table class="ui-export-table"><thead><tr><th>Supplier</th><th class="ui-number">Purchases (₱)</th></tr></thead><tbody>
+                        {% for row in inventory_report.suppliers %}<tr><td>{{ row.supplier__name }}</td><td class="ui-number">{{ row.value_display }}</td></tr>{% empty %}<tr><td colspan="2">No priced supplier deposits</td></tr>{% endfor %}
+                    </tbody></table></div>
+                    {% if inventory_report.missing_prices %}<p class="ui-export-note">{{ inventory_report.missing_prices }} unpriced deposits excluded</p>{% endif %}
+                </section>
+            </div>
+            <section class="ui-export-top-items">
+                <h4>Top 5 items</h4>
+                <div class="ui-table-scroll"><table class="ui-export-table"><thead><tr><th>Item</th><th class="ui-number">In</th><th class="ui-number">Out</th><th class="ui-number">Transactions</th></tr></thead><tbody>
+                    {% for row in inventory_report.top_items %}<tr><td>{{ row.name }}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.incoming %}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.outgoing %}</td><td class="ui-number">{{ row.transactions }}</td></tr>{% empty %}<tr><td colspan="4">No transactions</td></tr>{% endfor %}
+                </tbody></table></div>
+            </section>
+        {% elif export_current.kind == 'balances' %}
+            <div class="ui-table-scroll"><table class="ui-export-table"><thead><tr><th>Item</th><th class="ui-number">Opening</th><th class="ui-number">In</th><th class="ui-number">Out</th><th class="ui-number">Closing</th></tr></thead><tbody>
+                {% for row in export_current.rows %}
+                    {% ifchanged row.category %}<tr class="ui-export-category"><th colspan="5">{{ row.category }}</th></tr>{% endifchanged %}
+                    <tr><td>{{ row.name }}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.opening %}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.incoming %}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.outgoing %}</td><td class="ui-number">{% include 'dashboard/quantity.html' with parts=row.closing %}</td></tr>
+                {% empty %}<tr><td colspan="5">No items</td></tr>{% endfor %}
+            </tbody></table></div>
+        {% else %}
+            <p class="ui-export-note">All categories · As of {{ inventory_report.generated|date:'d M Y, H:i T' }}</p>
+            <div class="ui-export-stock-columns">
+                {% include 'dashboard/stock_register.html' with rows=export_current.left %}
+                {% if export_current.right %}{% include 'dashboard/stock_register.html' with rows=export_current.right %}{% endif %}
+            </div>
+        {% endif %}
+        <footer class="ui-export-footer"><span>PrintSys · {{ inventory_report.generated|date:'d M Y, H:i T' }}</span><span>Page {{ export_number }} of {{ export_count }}</span></footer>
+    </article>
+</section>

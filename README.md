@@ -7,6 +7,8 @@ and Gunicorn, with an optional Nginx proxy.
 For a high-level overview of the application and its hosting, see the
 [architecture documentation](docs/architecture.md).
 Shared UI patterns are described in the [reactive components guide](docs/reactive-components.md).
+The dashboard's Export toggle, report calculations, and PDF download are described
+in the [dashboard export guide](docs/dashboard-export.md).
 
 ## Prerequisites
 

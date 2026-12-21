@@ -25,15 +25,35 @@
             activeReport: 'history',
             summarySize: 6,
             historySize: 8,
+            exportMode: false,
+            requestedMode: 'dashboard',
+            filtersDirty: false,
+            appliedFilters: {},
             init() {
+                this.exportMode = this.$el.dataset.mode === 'export';
+                this.requestedMode = this.exportMode ? 'export' : 'dashboard';
                 this.select(this.$el.dataset.report);
                 this.summarySize = Number(this.$el.dataset.summarySize) || 6;
                 this.historySize = Number(this.$el.dataset.historySize) || 8;
+                this.appliedFilters = this.readFilters();
+            },
+            readFilters() {
+                const form = this.$el.querySelector('#dashboard-filters');
+                return Object.fromEntries(['start_date', 'end_date', 'category'].map(name => [name, form.elements[name].value]));
             },
             update(state) {
+                this.exportMode = state.mode === 'export';
+                this.requestedMode = this.exportMode ? 'export' : 'dashboard';
+                this.appliedFilters = state.filters || this.appliedFilters;
+                const current = this.readFilters();
+                this.filtersDirty = Object.keys(this.appliedFilters).some(key => String(current[key]) !== String(this.appliedFilters[key]));
                 this.select(state.report);
                 this.summarySize = state.summary_size;
                 this.historySize = state.history_size;
+            },
+            toggleExport(button) {
+                this.requestedMode = this.exportMode ? 'dashboard' : 'export';
+                this.$nextTick(() => button.form.requestSubmit());
             },
             select(report) {
                 if (['history', 'summary'].includes(report)) this.activeReport = report;
