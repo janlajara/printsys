@@ -180,3 +180,49 @@ class DashboardExportTests(TestCase):
         report = self.report()
         self.assertGreater(len(report['pages']), 7)
         self.assertEqual(sum(len(page['rows']) for page in report['pages'] if page['kind'] == 'balances'), 57)
+
+    def test_tables_fill_available_height_without_fixed_row_caps(self):
+        from io import BytesIO
+        from reportlab.pdfgen.canvas import Canvas
+        from inventory.report_pdf import BALANCE_WIDTHS, STOCK_WIDTHS, BODY_HEIGHT, chunks, draw_table
+
+        rows = [{'name': f'Item {n:03}', 'category': 'Paper', 'stock': ['1 ream'],
+                 'opening': ['1 ream'], 'incoming': ['1 ream'], 'outgoing': ['0 sheets'],
+                 'closing': ['2 reams']} for n in range(100)]
+        for kind, widths, headers, old_limit in [
+            ('balances', BALANCE_WIDTHS, ['Item', 'Opening', 'In', 'Out', 'Closing'], 18),
+            ('stock', STOCK_WIDTHS, ['Item', 'Stock'], 20),
+        ]:
+            with self.subTest(kind=kind):
+                pages = list(chunks(rows, kind))
+                self.assertGreater(len(pages[0]), old_limit)
+                self.assertEqual([row for page in pages for row in page], rows)
+                pdf = Canvas(BytesIO())
+                for n, page in enumerate(pages):
+                    bottom = draw_table(pdf, headers, page, widths, 0, BODY_HEIGHT, grouped=True)
+                    self.assertGreaterEqual(bottom, 0)
+                    if n + 1 < len(pages):
+                        overflow = draw_table(pdf, headers, page + pages[n + 1][:1], widths, 0,
+                                              BODY_HEIGHT, grouped=True)
+                        self.assertLess(overflow, 0)
+
+    def test_wrapped_rows_and_repeated_category_headers_fit(self):
+        from io import BytesIO
+        from reportlab.pdfgen.canvas import Canvas
+        from inventory.report_pdf import BALANCE_WIDTHS, STOCK_WIDTHS, BODY_HEIGHT, chunks, draw_table
+
+        rows = [{'name': ('Wrapped inventory name ' * 6) + str(n),
+                 'category': ('Category ' * 12) + str(n // 4), 'stock': ['2 reams', '125 sheets'],
+                 'opening': ['2 reams', '125 sheets'], 'incoming': ['1 ream'],
+                 'outgoing': ['125 sheets'], 'closing': ['3 reams']} for n in range(75)]
+        for kind, widths, headers in [
+            ('balances', BALANCE_WIDTHS, ['Item', 'Opening', 'In', 'Out', 'Closing']),
+            ('stock', STOCK_WIDTHS, ['Item', 'Stock']),
+        ]:
+            with self.subTest(kind=kind):
+                pages = list(chunks(rows, kind))
+                self.assertEqual([row for page in pages for row in page], rows)
+                pdf = Canvas(BytesIO())
+                for page in pages:
+                    self.assertGreaterEqual(draw_table(pdf, headers, page, widths, 0, BODY_HEIGHT,
+                                                       grouped=True), -0.001)

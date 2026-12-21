@@ -47,20 +47,24 @@ def cells(row, kind):
     return [row['name'], row['stock']]
 
 
-def chunks(rows, kind, limit):
+def chunks(rows, kind):
     """Keep category headers with their first row and repeat them on new pages."""
     widths = BALANCE_WIDTHS if kind == 'balances' else STOCK_WIDTHS
-    current, used, category = [], 23, None
+    headers = ['Item', 'Opening', 'In', 'Out', 'Closing'] if kind == 'balances' else ['Item', 'Stock']
+    header_height = max(paragraph(header, n > 0, bold=True).wrap(widths[n] - 12, 100000)[1]
+                        for n, header in enumerate(headers)) + 10
+    current, used, category = [], header_height, None
     for row in rows:
         height = max(paragraph(value, n > 0).wrap(widths[n] - 12, 100000)[1]
                      for n, value in enumerate(cells(row, kind))) + 10
-        if height + 42 > BODY_HEIGHT:
+        category_height = paragraph(row['category'], bold=True).wrap(sum(widths) - 12, 100000)[1] + 10
+        if height + header_height + category_height > BODY_HEIGHT:
             raise ValueError('An item is too long to fit on a report page. Shorten its name or attributes.')
-        group_height = 20 if row['category'] != category else 0
-        if current and (used + height + group_height > BODY_HEIGHT or len(current) >= limit):
+        group_height = category_height if row['category'] != category else 0
+        if current and used + height + group_height > BODY_HEIGHT:
             yield current
-            current, used, category = [], 23, None
-            group_height = 20
+            current, used, category = [], header_height, None
+            group_height = category_height
         current.append(row)
         used += height + group_height
         category = row['category']
@@ -71,9 +75,9 @@ def chunks(rows, kind, limit):
 def paginate_report(report):
     font_setup()
     pages = [{'kind': 'summary', 'title': 'Inventory & Purchasing Summary'}]
-    balances = list(chunks(report['balances'], 'balances', 18)) or [[]]
+    balances = list(chunks(report['balances'], 'balances')) or [[]]
     pages.extend({'kind': 'balances', 'title': 'Reconciliation', 'rows': rows} for rows in balances)
-    columns = list(chunks(report['register'], 'stock', 20)) or [[]]
+    columns = list(chunks(report['register'], 'stock')) or [[]]
     pages.extend({'kind': 'stock', 'title': 'Current stock', 'left': columns[n],
                   'right': columns[n + 1] if n + 1 < len(columns) else []}
                  for n in range(0, len(columns), 2))
