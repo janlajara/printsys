@@ -1,0 +1,11 @@
+<section class="ui-surface ui-chart-panel" aria-label="Daily stock movements">
+    <div class="ui-panel-heading">
+        <h2>Daily stock movements</h2>
+    </div>
+    {% if has_movements %}
+        {% include 'components/reactive/chart.html' with data=movement_chart chart_id='dashboard-chart-data' label='Daily deposit and withdrawal counts' %}
+    {% else %}
+        {% include 'components/reactive/empty_state.html' %}
+    {% endif %}
+</section>
+{% include 'dashboard/reports.html' %}

@@ -1,0 +1,4 @@
+<div class="ui-chart" x-data="reportChart">
+    {{ data|json_script:chart_id }}
+    <canvas x-ref="canvas" role="img" aria-label="{{ label }}"></canvas>
+</div>

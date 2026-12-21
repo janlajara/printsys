@@ -1,0 +1,16 @@
+<div class="ui-table-scroll">
+    <table class="ui-table" aria-label="{{ table_label }}">
+        <thead><tr>
+            {% for header in table.headers %}
+                <th scope="col"{% if forloop.counter0 in table.numeric_columns %} class="ui-number"{% endif %}>{{ header }}</th>
+            {% endfor %}
+        </tr></thead>
+        <tbody>
+            {% for row in table.rows %}
+                <tr>{% for cell in row %}
+                    <td{% if forloop.counter0 in table.numeric_columns %} class="ui-number"{% endif %}>{{ cell }}</td>
+                {% endfor %}</tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

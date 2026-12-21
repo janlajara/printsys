@@ -6,6 +6,7 @@ and Gunicorn, with an optional Nginx proxy.
 
 For a high-level overview of the application and its hosting, see the
 [architecture documentation](docs/architecture.md).
+Shared UI patterns are described in the [reactive components guide](docs/reactive-components.md).
 
 ## Prerequisites
 

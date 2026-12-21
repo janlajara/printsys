@@ -1,0 +1,48 @@
+{% with pagination.page as page %}
+<nav class="ui-pagination" aria-label="{{ label }} pagination">
+    <span class="ui-muted">{{ page.paginator.count }} results · Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <div class="ui-pagination-links">
+        {% if pagination.previous_url %}
+            <a class="ui-button" href="{{ pagination.previous_url }}"
+               hx-get="{{ pagination.previous_url }}&amp;panel={{ pagination.panel }}"
+               hx-target="{{ pagination.target }}" hx-swap="outerHTML"
+               data-ui-pagination data-panel="{{ pagination.panel }}" data-page-parameter="{{ pagination.parameter }}" data-page="{{ page.previous_page_number }}">Previous</a>
+        {% endif %}
+        {% for link in pagination.links %}
+            {% if link.active %}
+                <span class="ui-button ui-page-current" aria-current="page">{{ link.label }}</span>
+            {% elif link.url %}
+                <a class="ui-button" href="{{ link.url }}"
+                   hx-get="{{ link.url }}&amp;panel={{ pagination.panel }}"
+                   hx-target="{{ pagination.target }}" hx-swap="outerHTML"
+                   data-ui-pagination data-panel="{{ pagination.panel }}" data-page-parameter="{{ pagination.parameter }}" data-page="{{ link.label }}"
+                   aria-label="Page {{ link.label }}">{{ link.label }}</a>
+            {% else %}
+                <span class="ui-muted">{{ link.label }}</span>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.next_url %}
+            <a class="ui-button" href="{{ pagination.next_url }}"
+               hx-get="{{ pagination.next_url }}&amp;panel={{ pagination.panel }}"
+               hx-target="{{ pagination.target }}" hx-swap="outerHTML"
+               data-ui-pagination data-panel="{{ pagination.panel }}" data-page-parameter="{{ pagination.parameter }}" data-page="{{ page.next_page_number }}">Next</a>
+        {% endif %}
+    </div>
+    <form method="get" action="{% url 'dashboard' %}" class="ui-page-size"
+          data-ui-page-size data-panel="{{ pagination.panel }}"
+          data-page-parameter="{{ pagination.parameter }}" data-size-parameter="{{ pagination.size_parameter }}"
+          hx-get="{% url 'dashboard' %}?panel={{ pagination.panel }}" hx-trigger="change, submit"
+          hx-target="{{ pagination.target }}" hx-swap="outerHTML">
+        <span data-ui-size-params>
+            {% for name, value in pagination.size_params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        </span>
+        <label for="{{ pagination.panel }}-page-size">Rows per page</label>
+        <select id="{{ pagination.panel }}-page-size" name="{{ pagination.size_parameter }}" class="ui-input">
+            {% for size in pagination.size_choices %}
+                <option value="{{ size }}"{% if size == pagination.size %} selected{% endif %}>{{ size }}</option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit" class="ui-button">Apply</button></noscript>
+    </form>
+</nav>
+{% endwith %}

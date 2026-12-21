@@ -1,0 +1,10 @@
+<section id="dashboard-history" class="ui-report-panel" role="tabpanel"
+         aria-labelledby="dashboard-history-tab" tabindex="0"
+         x-bind:hidden="activeReport !== 'history'" {% if active_report != 'history' %}hidden{% endif %}>
+    {% if history_table.rows %}
+        {% include 'components/reactive/table.html' with table=history_table table_label='Stock movement history' %}
+    {% else %}
+        {% include 'components/reactive/empty_state.html' %}
+    {% endif %}
+    {% include 'components/reactive/pagination.html' with pagination=history_pagination label='Stock movement history' %}
+</section>
