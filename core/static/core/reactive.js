@@ -16,7 +16,7 @@
                 this.pending = Math.max(0, this.pending - 1);
                 const status = event.detail.xhr.status;
                 if (status >= 400 && status !== 422) {
-                    this.error = 'The report could not be updated. Please try again.';
+                    this.error = this.$el.dataset.errorMessage || 'The report could not be updated. Please try again.';
                 }
             },
         }));
@@ -215,6 +215,18 @@
                 fields.push(input);
             }
             form.querySelector('[data-ui-size-params]').replaceChildren(...fields);
+        });
+        document.querySelectorAll('[data-ui-table-size]').forEach(select => {
+            const url = new URL(window.location.href);
+            url.searchParams.set(select.dataset.pageParameter, '1');
+            url.searchParams.delete(select.dataset.sizeParameter);
+            url.searchParams.set('report', select.dataset.panel);
+            url.searchParams.set('panel', select.dataset.panel);
+            const requestUrl = url.pathname + url.search;
+            if (select.getAttribute('hx-get') !== requestUrl) {
+                select.setAttribute('hx-get', requestUrl);
+                htmx.process(select);
+            }
         });
     };
     document.addEventListener('htmx:pushedIntoHistory', syncPaginationLinks);

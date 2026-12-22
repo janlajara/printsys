@@ -69,6 +69,20 @@
 .ui-table td { max-width: 20rem; overflow-wrap: anywhere; }
 .ui-table th.ui-number, .ui-table td.ui-number { text-align: right; font-variant-numeric: tabular-nums; }
 .ui-table time { white-space: nowrap; font-size: .75rem; }
+.ui-data-table .ui-table { min-width: 36rem; table-layout: fixed; }
+.ui-data-table .ui-quantity-action { flex-wrap: wrap; white-space: normal; }
+.ui-data-table .ui-table time { white-space: normal; }
+.ui-data-table-content { position: relative; }
+.ui-data-table-loading { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; pointer-events: none; }
+.ui-data-table-spinner { width: 2rem; height: 2rem; color: var(--color-primary-600); animation: ui-table-spin .75s linear infinite; }
+.dark .ui-data-table-spinner { color: var(--color-primary-400); }
+.ui-reactive[aria-busy='true'] .ui-data-table[data-ui-results] { opacity: 1; }
+.ui-reactive[aria-busy='true'] .ui-data-table .ui-table-scroll { opacity: .5; }
+.ui-reactive[aria-busy='true'] .ui-data-table-loading { display: flex; }
+@keyframes ui-table-spin { to { transform: rotate(360deg); } }
+.ui-table-sort { display: inline-flex; align-items: center; gap: .4rem; }
+.ui-table-sort:hover { color: var(--color-primary-600); }
+.dark .ui-table-sort:hover { color: var(--color-primary-400); }
 .ui-quantity-action { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
 .ui-quantity { font-variant-numeric: tabular-nums; }
 .ui-action-badge { display: inline-flex; padding: .125rem .375rem; border-radius: .25rem; font-size: .6875rem; font-weight: 500; }
@@ -95,6 +109,7 @@
 .dark .ui-movement-deposit { color: var(--color-green-400); background: color-mix(in srgb, var(--color-green-400) 12%, transparent); }
 .dark .ui-movement-withdraw { color: var(--color-red-400); background: color-mix(in srgb, var(--color-red-400) 12%, transparent); }
 .ui-reactive[aria-busy='true'] [data-ui-results] { opacity: .6; transition: opacity .15s; }
+.ui-reactive[aria-busy='true'] [data-ui-results]:has(.ui-data-table) { opacity: 1; }
 @media (max-width: 1000px) {
     .ui-filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -122,4 +137,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .ui-reactive[aria-busy='true'] [data-ui-results] { transition: none; }
+    .ui-data-table-spinner { animation: none; }
 }

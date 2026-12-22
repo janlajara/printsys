@@ -100,6 +100,33 @@ def dashboard_context(filters, panel=None):
             ).query) if key != f"{name}_size"],
         }
 
+        # Adapt the dashboard's existing independent report state to the same
+        # renderer used by Supplier items. A report update replaces its panel,
+        # keeping the tab attributes and the sibling report intact.
+        pagination = context[f'{name}_pagination']
+        table = context[f'{name}_table']
+        widths = ('40%', '20%', '20%', '20%') if name == 'summary' else ('18%', '26%', '24%', '14%', '18%')
+        table.update({
+            'id': f'dashboard-{name}-table', 'target': pagination['target'],
+            'label': f'Stock movement {name}', 'embedded': True,
+            'empty_label': 'No movements found',
+            'headers': [dict(label=label, numeric=index in table.get('numeric_columns', []), width=width)
+                        for index, (label, width) in enumerate(zip(table['headers'], widths))],
+            'panel': name, 'page_parameter': parameter,
+            'page': page,
+            'page_links': [dict(link, current=link.get('active', False),
+                                request_url=link['url'] + f'&panel={name}' if link.get('url') else None)
+                           for link in pagination['links']],
+            'previous_url': pagination['previous_url'],
+            'previous_request_url': pagination['previous_url'] + f'&panel={name}' if page.has_previous() else None,
+            'next_url': pagination['next_url'],
+            'next_request_url': pagination['next_url'] + f'&panel={name}' if page.has_next() else None,
+            'size_parameter': pagination['size_parameter'],
+            'size_request_url': report_url(**{parameter: 1, 'report': name}) + f'&panel={name}',
+            'page_sizes': [dict(size=size, selected=size == page.paginator.per_page)
+                           for size in pagination['size_choices']],
+        })
+
     if panel is None:
         daily = {row["day"]: row for row in filtered(StockMovement.get_movement_by_day(start, end))}
         labels, deposits, withdrawals = [], [], []

@@ -1,11 +1,10 @@
 {% load i18n admin_urls static unfold %}
 
-
-<div class="js-inline-admin-formset inline-group" id="{{ inline_admin_formset.formset.prefix }}-group" data-inline-type="tabular" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}" {% if inline_admin_formset.opts.tab %}x-show="activeTab == '{{ inline_admin_formset.formset.prefix|slugify }}'"{% else %}x-show="activeTab == 'general'"{% endif %}>
+<div class="js-inline-admin-formset inline-group supplier-items-summary" id="{{ inline_admin_formset.formset.prefix }}-group" data-inline-type="tabular" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}" x-init="activeTab = window.location.hash.slice(1) || 'general'" {% if inline_admin_formset.opts.tab %}x-show="activeTab == '{{ inline_admin_formset.formset.prefix|slugify }}'"{% else %}x-show="activeTab == 'general'"{% endif %}>
 
     {{ inline_admin_formset.formset.management_form }}
     {{ inline_admin_formset.formset.non_form_errors }}
 
-    {% component "unfold/components/table.html" with table=inline_admin_formset.formset.custom_context_data.item_summary striped=1 %}{% endcomponent %}
+    {% include "components/reactive/table_region.html" with table=inline_admin_formset.formset.custom_context_data.item_summary %}
 
 </div>

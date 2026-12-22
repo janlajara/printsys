@@ -3,14 +3,20 @@ import inflect
 from django.contrib import admin
 from django import forms
 from django.shortcuts import redirect
-from django.urls import reverse_lazy
+from django.urls import path, reverse, reverse_lazy
 from django.shortcuts import render
 from django.contrib import messages
 from django.contrib.postgres.fields import ArrayField
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import F
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.html import format_html
 from core.utils import format_currency, to_link, pluralize_uom
+from core.ui import paginated_table, reactive_admin_view
+from django.http import Http404
+from django.views.decorators.http import require_GET
+from django.utils.cache import patch_vary_headers
 
 from unfold.decorators import action
 from unfold.admin import StackedInline, TabularInline
@@ -148,19 +154,79 @@ class SupplierItemInline(NonrelatedTabularInline):
     def save_new_instance(self, parent, instance):
         pass
 
+    @classmethod
+    def summary_context(cls, request, supplier):
+        # Item.save keeps description equal to the displayed name plus attributes.
+        return paginated_table(
+            request, supplier.items_summary(), [
+                {'label': 'Item', 'key': 'item', 'order_by': Lower('item__description'), 'width': '35%'},
+                {'label': 'Total quantity supplied', 'width': '25%'},
+                {'label': 'Latest price', 'width': '20%'},
+                {'label': 'Total worth purchased', 'key': 'worth',
+                 'order_by': F('total_worth'), 'numeric': True, 'width': '20%'},
+            ], cls.summary_row,
+            table_id='supplier-items-table', label='Supplied items', prefix='items',
+            page_url=reverse('admin:inventory_supplier_change', args=[supplier.pk]),
+            fragment_url=reverse('admin:inventory_supplier_items', args=[supplier.pk]),
+            stable_order=('item__id',), fragment='inventory-item',
+        )
+
+    @staticmethod
+    def summary_row(summary):
+        """Format a supplier's item totals with pack and individual equivalents."""
+        individual_uom = summary['item__individual_uom']
+        pack_uom = summary['item__pack_uom']
+        pack_quantity = summary['item__pack_quantity']
+        packed = bool(pack_uom and pack_quantity > 1)
+        total = summary['total']
+
+        def units(quantity, uom):
+            return f"{quantity:,} {p.plural(uom, quantity)}"
+
+        def cell(primary, secondary=None):
+            if secondary is None:
+                return primary
+            return format_html(
+                '<div>{}<span class="block mt-1 text-xs text-font-subtle-light dark:text-font-subtle-dark">{}</span></div>',
+                primary, secondary,
+            )
+
+        item = to_link(
+            'admin:inventory_item_change', summary['item__id'],
+            Item.generate_name(summary['item__name'], summary['item__attributes']),
+        )
+        quantity = units(total, individual_uom)
+        if packed:
+            item = cell(item, f"{units(pack_quantity, individual_uom)} per {pack_uom}")
+            packs, remainder = divmod(total, pack_quantity)
+            parts = [units(packs, pack_uom)] if packs else []
+            if remainder or not parts:
+                parts.append(units(remainder, individual_uom))
+            quantity = cell(' + '.join(parts), f"{units(total, individual_uom)} total")
+
+        latest_price = summary['latest_price']
+        price = '—'
+        if latest_price is not None:
+            price = f"{format_currency(latest_price)} / {individual_uom}"
+            if packed:
+                price = cell(f"{format_currency(latest_price * pack_quantity)} / {pack_uom}", price)
+
+        worth = '—'
+        if summary['total_worth'] is not None:
+            worth = format_currency(summary['total_worth'])
+            if summary['missing_prices']:
+                worth = cell(worth, 'Partial · some prices missing')
+        elif summary['missing_prices']:
+            worth = cell(worth, 'Prices missing')
+
+        return [item, quantity, price, format_html('<div class="text-right tabular-nums">{}</div>', worth)]
+
     def get_formset(self, request, obj=None, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)
 
         # Attach extra context as a property of the formset class
         formset.custom_context_data = {
-            'item_summary': {
-                "headers": ["Item", f"Total Quantity Supplied (individual UoM)", f"Latest price per individual UoM"],
-                "rows": [
-                    [to_link("admin:inventory_item_change", x["item__id"], 
-                            Item.generate_name(x["item__name"], x["item__attributes"])),
-                     x["total"], format_currency(x['latest_price']) if x['latest_price'] else ""] for x in obj.items_summary()
-                ]
-            },
+            'item_summary': self.summary_context(request, obj),
         } if obj else {}
         return formset
 
@@ -407,6 +473,30 @@ class ItemAdmin(BaseAdmin):
 @admin.register(Supplier)
 class SupplierAdmin(BaseAdmin):
     list_display = ["name", "contact_person", "email"]
+    change_form_template = 'supplier/change_form.html'
+
+    class Media:
+        css = {'all': ('core/reactive.css',)}
+        js = ('core/reactive.js',)
+
+    def get_urls(self):
+        return [path('<path:object_id>/items/', reactive_admin_view(require_GET(self.items_view)),
+                     name='inventory_supplier_items')] + super().get_urls()
+
+    def items_view(self, request, object_id):
+        supplier = self.get_object(request, object_id)
+        if supplier is None:
+            raise Http404
+        if not self.has_view_or_change_permission(request, supplier):
+            raise PermissionDenied
+        table = SupplierItemInline.summary_context(request, supplier)
+        if (request.headers.get('HX-Request') != 'true'
+                or request.headers.get('HX-History-Restore-Request') == 'true'):
+            return redirect(table['url'])
+        response = render(request, 'components/reactive/data_table.html', {'table': table})
+        response['HX-Push-Url'] = table['url']
+        patch_vary_headers(response, ('HX-Request', 'HX-History-Restore-Request', 'Cookie'))
+        return response
 
     def get_inlines(self, request, obj):
         if obj:

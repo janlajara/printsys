@@ -1,0 +1,68 @@
+{% load i18n unfold %}
+<div id="{{ table.id }}" class="ui-data-table" data-ui-results hx-params="none">
+    <div{% if not table.embedded %} class="ui-surface"{% endif %}>
+        <div class="ui-data-table-content">
+        <div class="ui-table-scroll">
+            <table class="ui-table" aria-label="{{ table.label }}">
+                <colgroup>
+                    {% for header in table.headers %}<col{% if header.width %} style="width: {{ header.width }}"{% endif %}>{% endfor %}
+                </colgroup>
+                <thead><tr>
+                    {% for header in table.headers %}
+                        <th scope="col"{% if header.numeric %} class="ui-number"{% endif %}{% if header.url %} aria-sort="{{ header.aria_sort }}"{% endif %}>
+                            {% if header.url %}
+                                <a class="ui-table-sort" href="{{ header.url }}" hx-get="{{ header.request_url }}" hx-target="{{ table.target }}" hx-swap="outerHTML">
+                                    {{ header.label }} <span aria-hidden="true">{{ header.indicator }}</span>
+                                </a>
+                            {% else %}{{ header.label }}{% endif %}
+                        </th>
+                    {% endfor %}
+                </tr></thead>
+                <tbody>
+                    {% for row in table.rows %}
+                        <tr>{% for cell in row %}{% with header=table.headers|index:forloop.counter0 %}
+                            <td{% if header.numeric %} class="ui-number"{% endif %} data-label="{{ header.label }}">{{ cell }}</td>
+                        {% endwith %}{% endfor %}</tr>
+                    {% empty %}
+                        <tr><td colspan="{{ table.headers|length }}" class="ui-empty-state">{% if table.empty_label %}{{ table.empty_label }}{% else %}{% trans "No data" %}{% endif %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="ui-data-table-loading" role="status" aria-label="{% trans 'Loading table data' %}">
+            <svg class="ui-data-table-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".2"></circle>
+                <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+        </div>
+        </div>
+        <nav class="ui-pagination" aria-label="{{ table.label }} pagination">
+            <span class="ui-muted">{{ table.page.paginator.count }} results · Page {{ table.page.number }} of {{ table.page.paginator.num_pages }}</span>
+            <div class="ui-pagination-links">
+                {% if table.previous_url %}
+                    <a class="ui-button" href="{{ table.previous_url }}" hx-get="{{ table.previous_request_url }}" hx-target="{{ table.target }}" hx-swap="outerHTML"{% if table.panel %} data-ui-pagination data-panel="{{ table.panel }}" data-page-parameter="{{ table.page_parameter }}" data-page="{{ table.page.previous_page_number }}"{% endif %}>{% trans "Previous" %}</a>
+                {% endif %}
+                {% for link in table.page_links %}
+                    {% if link.current %}<span class="ui-button ui-page-current" aria-current="page">{{ link.label }}</span>
+                    {% elif link.url %}
+                        <a class="ui-button" href="{{ link.url }}" hx-get="{{ link.request_url }}" hx-target="{{ table.target }}" hx-swap="outerHTML" aria-label="Page {{ link.label }}"{% if table.panel %} data-ui-pagination data-panel="{{ table.panel }}" data-page-parameter="{{ table.page_parameter }}" data-page="{{ link.label }}"{% endif %}>{{ link.label }}</a>
+                    {% else %}<span class="ui-muted">{{ link.label }}</span>{% endif %}
+                {% endfor %}
+                {% if table.next_url %}
+                    <a class="ui-button" href="{{ table.next_url }}" hx-get="{{ table.next_request_url }}" hx-target="{{ table.target }}" hx-swap="outerHTML"{% if table.panel %} data-ui-pagination data-panel="{{ table.panel }}" data-page-parameter="{{ table.page_parameter }}" data-page="{{ table.page.next_page_number }}"{% endif %}>{% trans "Next" %}</a>
+                {% endif %}
+            </div>
+            <div class="ui-page-size">
+                <label for="{{ table.id }}-page-size">{% trans "Rows per page" %}</label>
+                <select id="{{ table.id }}-page-size" name="{{ table.size_parameter }}" class="ui-input"
+                        hx-get="{{ table.size_request_url }}" hx-trigger="change" hx-params="{{ table.size_parameter }}"
+                        hx-target="{{ table.target }}" hx-swap="outerHTML"{% if table.panel %}
+                        data-ui-table-size data-panel="{{ table.panel }}" data-page-parameter="{{ table.page_parameter }}" data-size-parameter="{{ table.size_parameter }}"{% endif %}>
+                    {% for option in table.page_sizes %}
+                        <option value="{{ option.size }}"{% if option.selected %} selected{% endif %}>{{ option.size }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </nav>
+    </div>
+</div>

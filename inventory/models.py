@@ -77,11 +77,16 @@ class Supplier(models.Model):
     
     def items_summary(self):
         """
-        Returns all items provided by the supplier
-        """        
+        Return supplied quantities, historical purchase worth and latest item prices.
+
+        Prices are per recorded unit (pack or individual), so purchase worth is
+        quantity * unit_price without multiplying by the pack size again.
+        """
+        latest_prices = self.movements.filter(item_id=OuterRef('item__id'))
         summary = (
             self.movements.filter(movement_type='DEPOSIT', supplier__id=self.pk)
-            .values('item__name', 'item__attributes', 'item__id')
+            .values('item__name', 'item__attributes', 'item__id',
+                    'item__individual_uom', 'item__pack_uom', 'item__pack_quantity')
             .annotate(
                 total=Sum(
                     Case(
@@ -90,7 +95,14 @@ class Supplier(models.Model):
                         output_field=IntegerField(),
                     )
                 ),
-                latest_price=Subquery(StockMovement.Query.latest_price(self.movements))
+                latest_price=Subquery(
+                    StockMovement.Query.latest_price(latest_prices)
+                ),
+                total_worth=Sum(
+                    F('quantity') * F('unit_price'),
+                    output_field=DecimalField(max_digits=24, decimal_places=2),
+                ),
+                missing_prices=Count('pk', filter=Q(unit_price__isnull=True)),
             )
             .order_by('item__name')
         )
@@ -340,7 +352,7 @@ class StockMovement(models.Model):
                         )
                     )
                 )
-                .order_by('-timestamp')                # newest record first
+                .order_by('-timestamp', '-pk')         # newest record first, including ties
                 .values('computed_unit_price')[:1]
             )
             

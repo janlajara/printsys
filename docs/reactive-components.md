@@ -54,6 +54,8 @@ are in `core/static/core/reactive.js` and `reactive.css`.
 | `empty_state.html` | Empty results with optional `empty_title` and `empty_description`. |
 | `pagination.html` | GET links enhanced with HTMX targets, compact page ranges, and result counts. Each panel supplies its name, target, and page parameter. |
 | `table.html` | Compact semantic tables with numeric alignment and contained horizontal scrolling on narrow screens. |
+| `table_region.html` | Persistent request status/error scope for an independently updated sortable table. Include with `table` from `core.ui.paginated_table`. |
+| `data_table.html` | Swappable table with optional sortable headers, pagination, page-size selection, spinner overlay, and fixed column widths. Used by Supplier items, Stock Summary, and Movement History. |
 | `chart.html` | Chart.js bar chart initialized by Alpine, with a theme observer and cleanup when removed. |
 
 The dashboard template shows how to connect `reactiveRegion` to HTMX's request
@@ -75,6 +77,55 @@ cannot reset the other's page. The page parameter comes from each link's
 The CSS uses Unfold's theme variables, supports light/dark modes, and is scoped
 to `ui-` component classes. New Tailwind utility names are not assumed to exist in
 Unfold's compiled stylesheet.
+
+## Reusable sortable tables
+
+`core.ui.paginated_table` accepts a queryset, trusted column definitions, a row
+formatter, a unique table ID, and separate full-page and fragment URLs. Columns
+have a `label`, optional `key` and Django `order_by` expression for sorting,
+optional `numeric` alignment, and optional CSS `width` (such as `35%`). The table
+uses a fixed layout so columns keep their widths across pages; columns without
+explicit widths share the remaining space. Pass a stable tie-break order for aggregate queries.
+Only the current page's rows are formatted; sorting and pagination run in the database.
+
+Give each table its own parameter `prefix` and ID when several appear on one page.
+The helper preserves other query parameters and validates sort keys and page sizes.
+Changing sort or page size resets the table to page one. Missing numeric totals
+stay last in either sort direction. The optional `fragment` retains an admin tab.
+
+Include `components/reactive/table_region.html` on the full page. Load
+`core/reactive.css` and `core/reactive.js` once, through admin `Media` or the shared
+assets include. The region stays in place while HTMX replaces `data_table.html`.
+The table works inside an existing admin form: it creates no nested forms and
+limits request parameters to its controls, leaving unsaved edit fields untouched.
+
+For a protected fragment endpoint, use `reactive_admin_view` and `require_GET`,
+check the object's normal view permission, then return `data_table.html` with the
+same table context. Set `HX-Push-Url` to `table['url']` so the address always names
+the full page. Normal visits to the fragment URL should redirect to that URL.
+The full page must render the table during history restoration; the Supplier
+change-form override shows this integration. Do not attach the dashboard-specific
+`data-ui-pagination` or `data-ui-page-size` attributes to these independent controls.
+
+The dashboard adapts its existing report pagination into this same table context,
+with `target` pointing to the enclosing report panel and `embedded` suppressing a
+second surface border. Its optional `panel` and `page_parameter` metadata keeps
+the sibling report's state synchronized in paging links and page-size selectors.
+Supplier tables target their own table ID. Both integrations use the existing
+persistent request scope and the same spinner, table markup, and pagination styles.
+
+Stock Summary widths are 40% for Item and 20% for each quantity column. Movement
+History uses 18% for Date & time, 26% for Item, 24% for Quantity, 14% for Purpose,
+and 18% for Remarks. Long dates and quantity badges wrap within their columns.
+
+Loading uses a centered spinner overlay inside the table area, with dimmed rows
+and no added layout space. It includes an accessible loading label and respects
+reduced-motion preferences. The overlay is part of `data_table.html` and responds
+to the persistent region's busy state.
+
+The persistent region cancels superseded requests, reports failures without
+replacing successful table content, and disables history snapshots of edit forms.
+Expired sessions use `HX-Redirect` to show the full login page.
 
 ## Local verification
 
