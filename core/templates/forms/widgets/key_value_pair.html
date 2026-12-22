@@ -1,8 +1,8 @@
-{% load i18n unfold %}
-
-{% for key, value in widget_items %}
-    <div class="flex flex-row gap-2 max-w-2xl pb-1">
-        <span style="min-width: 120px">{{key}}: </span>
-        <input type="{{ widget.type }}" name="kvfield-{{ widget.name }}_{{key}}"{% if value != None %} value="{{ value|stringformat:'s' }}"{% endif %}{% include "django/forms/widgets/attrs.html" %}>
-    </div>
-{% endfor %}
+<div class="ui-attributes" data-ui-item-attributes>
+    {% for key, value in widget_items %}
+        <div class="ui-attribute-field">
+            <label for="{{ widget_id }}-{{ forloop.counter0 }}">{{ key }}</label>
+            <input type="{{ widget.type }}" id="{{ widget_id }}-{{ forloop.counter0 }}" name="kvfield-{{ widget.name }}_{{ key }}" value="{{ value|stringformat:'s' }}"{% include 'django/forms/widgets/attrs.html' %}>
+        </div>
+    {% empty %}<p class="ui-form-help">Select a category to enter attributes.</p>{% endfor %}
+</div>

@@ -1,6 +1,6 @@
 {% load i18n admin_urls static unfold %}
 
-<div class="js-inline-admin-formset inline-group supplier-items-summary" id="{{ inline_admin_formset.formset.prefix }}-group" data-inline-type="tabular" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}" x-init="activeTab = window.location.hash.slice(1) || 'general'" {% if inline_admin_formset.opts.tab %}x-show="activeTab == '{{ inline_admin_formset.formset.prefix|slugify }}'"{% else %}x-show="activeTab == 'general'"{% endif %}>
+<div class="js-inline-admin-formset inline-group supplier-items-summary" id="{{ inline_admin_formset.formset.prefix }}-group" role="tabpanel" aria-labelledby="detail-{{ inline_admin_formset.formset.prefix|slugify }}-tab" data-inline-type="tabular" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}" {% if inline_admin_formset.opts.tab %}x-show="activeTab == '{{ inline_admin_formset.formset.prefix|slugify }}'"{% else %}x-show="activeTab == 'general'"{% endif %}>
 
     {{ inline_admin_formset.formset.management_form }}
     {{ inline_admin_formset.formset.non_form_errors }}

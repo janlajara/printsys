@@ -129,6 +129,100 @@ The persistent region cancels superseded requests, reports failures without
 replacing successful table content, and disables history snapshots of edit forms.
 Expired sessions use `HX-Redirect` to show the full login page.
 
+## Shared record tabs and forms
+
+The shared `admin/base.html` layout places `components/forms/record_heading.html`
+before model tabs on existing-record detail pages. It displays the escaped record
+representation (`original`) as the page's H1. The top bar becomes a breadcrumb
+navigation landmark and omits the record-name leaf on those pages. All registered
+models use this layout, including Django and SSO admin models. Create, list,
+dashboard, Settings, and history pages retain their existing headings.
+`core/admin.css` loads globally so the title wraps and follows light/dark themes
+even on models without reactive component assets. The local base layout follows
+Unfold's structure and should be checked when upgrading Unfold.
+
+`components/navigation/tabs.html` renders hash-linked tabs from `tabs` entries
+with `key`, `label`, and `panel_id`. Supply a unique `tab_id`, `tab_label`, and
+an enclosing Alpine `activeTab` state. Panels use matching IDs, `role="tabpanel"`,
+`aria-labelledby`, and `x-show`. The shared `core/tabs.js` adds wrapping arrow-key
+navigation and Home/End. Hash changes restore the selected tab; unknown hashes
+fall back to the first tab. `force_first_tab` exposes form errors on the first
+panel. Load the shared stylesheet and tabs script once through admin Media.
+
+The dashboard and record tabs share `.ui-tabs` / `.ui-tab` styling. Its existing
+report controller continues to handle HTMX report switching. Unfold's tab hook
+uses the shared component when a ModelAdmin supplies request-scoped
+`ui_detail_tabs` and `ui_force_general`; other admin pages keep native tabs.
+
+`components/forms/admin_fieldset.html` renders a native Django admin fieldset
+with `.ui-form-surface`, label/value rows, readonly values, help text, and field
+errors. It preserves native bound widgets and posts to the existing admin form.
+Include it for each `adminform` fieldset; desktop rows place labels alongside
+controls and narrow screens stack them. Styles are opt-in and support dark mode.
+`components/forms/admin_actions.html` styles Django's normal permission-aware
+save/delete controls; optional `panel_key` shows them only on that panel.
+The Supplier's model-specific `submit_line.html` extends shared
+`admin_submit_line.html`. The optional `admin_object_tools.html` component is
+available for pages that need History or View on site buttons.
+These use the same `ui-button`, `ui-button-primary`, and `ui-button-danger` classes
+as Settings dialogs, with `ui-actions` for their action rows. Reuse those thin
+template overrides for another model to adopt the same buttons while keeping
+Django's permission flags, form targets, and save action names.
+Supplier create and detail pages set `ui_save_continues` so their single Save
+button uses Django's native `_continue` action. Create opens the new record for
+editing, and detail saves stay on that record. The separate continue/add-another
+buttons are hidden on both pages. Popup saves retain the native popup response.
+Pass `layout='two-column'` to `admin_fieldset.html` for equal-width columns with
+labels above controls; fields retain their normal order. The variant stacks into
+one column below 761px and keeps inline help, errors, readonly values, and dark mode.
+Supplier forms use it on both create and detail pages.
+
+Supplier details use these components for General and Item. Add supplier is
+omitted from the detail toolbar, as is History. The Item summary is
+informational, so it has no editable extra inline forms to block saving General.
+
+## Reusing complete model forms
+
+`core.admin_forms.DetailFormMixin` applies the shared create/detail presentation
+while Django continues to bind, validate, authorize, and save its normal forms.
+Item and User use `components/forms/change_form.html`; Supplier shares the same
+configuration helper, fields, tabs, and button components. Set `ui_fieldset_tabs`
+for named fieldset tabs, `ui_wide_fields` for full-width controls, and
+`ui_summary_fields` for readonly summary fields. Inline formsets retain management
+fields and their normal permissions. Validation selects the tab with errors.
+Popups retain their native save handshake and expose all sections.
+
+The User layout preserves Django's role chooser and the SSO package's registered
+User admin subclass. Password changes use the reusable dialog and delegate to
+Django's native password view for validation, audit logging and session updates;
+ordinary navigation still has a full-page fallback. SSO metadata retains its
+readonly fields and native inline validation. Both create and detail pages have
+one Save button using `_continue`.
+
+Item category changes rebuild attribute inputs from escaped JSON metadata with
+`core/item_form.js`, retaining values for shared keys. Bound forms use the posted
+category when displaying validation errors. The read-only Suppliers summary
+uses the shared paginated table, fixed widths, spinner and pack/unit equivalents.
+Its fragment endpoint preserves unsaved Item fields. Stock History retains its
+native editable inline and permission checks; Save remains available for its
+editable forms.
+Set `ui_title_actions` to place native detail actions beside the record heading
+instead of in the tab row. `ui_action_variants` maps action URL suffixes to shared
+button variants. Item uses `deposit` and `withdraw`, with Tailwind green/red theme
+tokens, tinted backgrounds, and hover/focus/dark states. Narrow layouts wrap the
+actions beneath the title. Action URLs and permission filtering remain native.
+
+Item forms use the `stacked` field layout. On detail pages, the General section
+places the form beside a reusable `data_card.html` sidebar, with full packs and
+remaining individual units calculated using integer quotient/remainder from the
+existing stock balance. For example, 12,250 sheets at 500 per ream show 24 reams
+and 250 sheets. Exact packs retain an explicit zero remainder. Items without pack
+configuration show individual units only. Validation errors keep the card tied to
+the saved unit configuration. Create pages show the form without a stock card.
+The sidebar stacks below the form on narrow screens; other models keep their
+existing layouts. `ui_sidebar_cards` maps a form-section key to a card with `id`,
+`title`, `stats` (label/value/unit), and optional `footer`.
+
 ## Inventory navigation and Settings
 
 The Items and Suppliers change lists use `core.admin_tables.ReactiveAdminTableMixin`

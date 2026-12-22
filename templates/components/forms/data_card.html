@@ -1,0 +1,12 @@
+<aside class="ui-data-card" id="{{ card.id }}" aria-labelledby="{{ card.id }}-heading">
+    <div class="ui-data-card-heading"><h2 id="{{ card.id }}-heading">{{ card.title }}</h2></div>
+    <div class="ui-data-card-stats">
+        {% for stat in card.stats %}
+            <div class="ui-data-card-stat">
+                <p class="ui-data-card-label">{{ stat.label }}</p>
+                <div class="ui-data-card-value{% if not forloop.first %} ui-data-card-value-secondary{% endif %}">{{ stat.value }} <span>{{ stat.unit }}</span></div>
+            </div>
+        {% endfor %}
+    </div>
+    {% if card.footer %}<div class="ui-data-card-footer">{{ card.footer }}</div>{% endif %}
+</aside>

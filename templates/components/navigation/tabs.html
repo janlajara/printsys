@@ -1,0 +1,14 @@
+<nav class="ui-tabs" role="tablist" aria-label="{{ tab_label }}" data-ui-tabs
+     data-force-first="{{ force_first_tab|yesno:'true,false' }}" data-error-tab="{{ error_tab|default:'' }}"
+     x-init="activeTab = $el.dataset.forceFirst === 'true' ? ($el.dataset.errorTab || $el.querySelector('[data-tab-key]').dataset.tabKey) : ([...$el.querySelectorAll('[data-tab-key]')].some(tab => tab.dataset.tabKey === window.location.hash.slice(1)) ? window.location.hash.slice(1) : $el.querySelector('[data-tab-key]').dataset.tabKey)"
+     x-on:hashchange.window="activeTab = [...$el.querySelectorAll('[data-tab-key]')].some(tab => tab.dataset.tabKey === window.location.hash.slice(1)) ? window.location.hash.slice(1) : $el.querySelector('[data-tab-key]').dataset.tabKey">
+    {% for tab in tabs %}
+        <a class="ui-tab" id="{{ tab_id }}-{{ tab.key|slugify }}-tab" role="tab"
+           href="#{{ tab.key|slugify }}" data-tab-key="{{ tab.key|slugify }}"
+           aria-controls="{{ tab.panel_id }}" aria-selected="{{ forloop.first|yesno:'true,false' }}"
+           tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+           x-bind:aria-selected="activeTab === '{{ tab.key|slugify }}' ? 'true' : 'false'"
+           x-bind:tabindex="activeTab === '{{ tab.key|slugify }}' ? 0 : -1"
+           x-on:click="activeTab = '{{ tab.key|slugify }}'">{{ tab.label }}</a>
+    {% endfor %}
+</nav>

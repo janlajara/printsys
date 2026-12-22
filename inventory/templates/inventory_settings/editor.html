@@ -16,7 +16,7 @@
                 </div>
             {% endfor %}
         {% endif %}
-        <div class="ui-modal-actions">
+        <div class="ui-actions ui-modal-actions">
             {% if delete_url %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}"{% if partial %} hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
             <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a>
             <button type="submit" class="ui-button {% if delete_confirmation %}ui-button-danger{% else %}ui-button-primary{% endif %}">{% if delete_confirmation %}Confirm delete{% else %}Save{% endif %}</button>

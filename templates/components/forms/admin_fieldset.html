@@ -1,0 +1,19 @@
+<fieldset class="ui-form-surface{% if layout == 'two-column' %} ui-form-two-column{% elif layout == 'stacked' %} ui-form-stacked{% endif %}{% if fieldset.classes %} {{ fieldset.classes }}{% endif %}">
+    {% if fieldset.name and not hide_legend %}<legend class="ui-form-legend">{{ fieldset.name }}</legend>{% endif %}
+    {% if fieldset.description %}<div class="ui-form-description">{{ fieldset.description|safe }}</div>{% endif %}
+    {% for line in fieldset %}
+        {% for field in line %}
+            <div class="ui-form-field ui-field-{{ field.field.name }}{% if field.field.name in wide_fields %} ui-form-field-wide{% endif %}{% if field.errors %} ui-form-field-invalid{% endif %}">
+                {% if not field.is_checkbox %}<div class="ui-form-label">{{ field.label_tag }}</div>{% endif %}
+                <div class="ui-form-value">
+                    {% if field.is_readonly %}
+                        {% include 'unfold/helpers/field_readonly_value.html' %}
+                    {% elif field.is_checkbox %}<div class="ui-check-field">{{ field.field }}{{ field.label_tag }}</div>
+                    {% else %}{{ field.field }}{% endif %}
+                    {% if field.field.help_text %}<div class="ui-form-help" id="{{ field.field.auto_id }}_helptext">{{ field.field.help_text|safe }}</div>{% endif %}
+                    {% if field.errors %}<div class="ui-form-errors">{{ field.errors }}</div>{% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    {% endfor %}
+</fieldset>

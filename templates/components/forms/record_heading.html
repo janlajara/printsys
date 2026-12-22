@@ -1,0 +1,7 @@
+{% if change and original %}
+    {% if ui_title_actions %}<div class="ui-record-header">{% endif %}
+    <h1 id="model-record-title" class="ui-record-title">{{ original }}</h1>
+    {% if ui_title_actions %}
+        {% include 'components/forms/detail_actions.html' %}
+    </div>{% endif %}
+{% endif %}

@@ -1,13 +1,13 @@
 <section id="dashboard-reports" class="ui-surface ui-reports" aria-label="Inventory reports">
-    <nav class="ui-report-tabs" role="tablist" aria-label="Inventory reports" x-on:keydown="navigate($event)">
-        <a id="dashboard-summary-tab" class="ui-report-tab" role="tab"
+    <nav class="ui-tabs ui-report-tabs" role="tablist" aria-label="Inventory reports" x-on:keydown="navigate($event)">
+        <a id="dashboard-summary-tab" class="ui-tab ui-report-tab" role="tab"
            href="{{ summary_tab_url }}" data-ui-report-tab="summary"
            hx-get="{{ summary_tab_url }}&amp;panel=reports" hx-target="#dashboard-reports" hx-swap="outerHTML"
            aria-controls="dashboard-summary" aria-selected="{% if active_report == 'summary' %}true{% else %}false{% endif %}"
            x-bind:aria-selected="activeReport === 'summary' ? 'true' : 'false'"
            x-bind:tabindex="activeReport === 'summary' ? 0 : -1"
            x-on:click="select('summary')">Stock summary</a>
-        <a id="dashboard-history-tab" class="ui-report-tab" role="tab"
+        <a id="dashboard-history-tab" class="ui-tab ui-report-tab" role="tab"
            href="{{ history_tab_url }}" data-ui-report-tab="history"
            hx-get="{{ history_tab_url }}&amp;panel=reports" hx-target="#dashboard-reports" hx-swap="outerHTML"
            aria-controls="dashboard-history" aria-selected="{% if active_report == 'history' %}true{% else %}false{% endif %}"

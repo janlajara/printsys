@@ -1,0 +1,2 @@
+{% load admin_modify %}
+<div class="ui-form-actions"{% if panel_key %} x-show="activeTab === '{{ panel_key|slugify }}'"{% elif panel_keys %} x-show="[{% for key in panel_keys %}'{{ key|slugify }}'{% if not forloop.last %},{% endif %}{% endfor %}].includes(activeTab)"{% endif %}>{% submit_row %}</div>

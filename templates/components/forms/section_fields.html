@@ -1,0 +1,6 @@
+{% if section.summary and not section.sidebar_card %}
+    {% include 'components/forms/admin_summary.html' with fields=section.summary %}
+{% endif %}
+{% for fieldset in section.fieldsets %}
+    {% include 'components/forms/admin_fieldset.html' with layout=ui_form_layout wide_fields=ui_wide_fields hide_legend=True %}
+{% endfor %}

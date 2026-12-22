@@ -1,8 +1,24 @@
 {% extends "admin/change_form.html" %}
+{% load admin_modify %}
+
+{% block nav-global-side %}{% endblock %}
+
+{% block field_sets %}
+    <div id="supplier-general-panel" role="tabpanel" aria-labelledby="detail-general-tab"
+         x-show="activeTab == 'general'">
+        {% for fieldset in adminform %}
+            {% include 'components/forms/admin_fieldset.html' with layout='two-column' %}
+        {% endfor %}
+    </div>
+{% endblock %}
 
 {% block inline_field_sets %}
     {# History restoration needs the complete inline; table updates use their own endpoint. #}
     {% for inline_admin_formset in inline_admin_formsets %}
         {% include inline_admin_formset.opts.template %}
     {% endfor %}
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+    {% include 'components/forms/admin_actions.html' with panel_key='general' %}
 {% endblock %}

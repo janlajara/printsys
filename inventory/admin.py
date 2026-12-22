@@ -32,6 +32,7 @@ from unfold.contrib.forms.widgets import ArrayWidget
 
 from core.admin import KeyValueFieldWidget, BaseAdmin
 from core.admin_tables import ReactiveAdminTableMixin
+from core.admin_forms import DetailFormMixin, configure_detail_form
 from .models import Item, ItemCategory, StockMovement, Supplier, StockMovementPurpose
 
 p = inflect.engine()
@@ -145,6 +146,16 @@ class SupplierItemInline(NonrelatedTabularInline):
     model = Item
     tab = True
     template = 'supplier/items_inline.html'
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
     def has_view_permission(self, request, obj=None):
         return request.user.is_active
@@ -236,6 +247,16 @@ class ItemSupplierInline(NonrelatedTabularInline):
     model = Supplier
     tab = True
     template = 'item/suppliers_inline.html'
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
     def has_view_permission(self, request, obj=None):
         return request.user.is_active
@@ -246,18 +267,42 @@ class ItemSupplierInline(NonrelatedTabularInline):
     def save_new_instance(self, parent, instance):
         pass
 
+    @classmethod
+    def summary_context(cls, request, item):
+        def row(summary):
+            total = summary['total'] or 0
+            quantity = f'{total:,} {p.plural(item.individual_uom, total)}'
+            price = '—'
+            packed = bool(item.pack_uom and item.pack_quantity > 1)
+            if packed:
+                packs, remainder = divmod(total, item.pack_quantity)
+                parts = [pluralize_uom(packs, item.pack_uom)] if packs else []
+                if remainder or not parts:
+                    parts.append(pluralize_uom(remainder, item.individual_uom))
+                quantity = format_html('<div>{}<span class="ui-cell-secondary">{}</span></div>', ' + '.join(parts), quantity)
+            if summary['latest_price'] is not None:
+                individual_price = f"{format_currency(summary['latest_price'])} / {item.individual_uom}"
+                price = individual_price
+                if packed:
+                    price = format_html('<div>{}<span class="ui-cell-secondary">{}</span></div>',
+                                        f"{format_currency(summary['latest_price'] * item.pack_quantity)} / {item.pack_uom}", individual_price)
+            return [to_link('admin:inventory_supplier_change', summary['supplier__id'], summary['supplier__name']), quantity, price]
+        return paginated_table(
+            request, item.suppliers_summary(), [
+                {'label': 'Supplier', 'key': 'supplier', 'order_by': Lower('supplier__name'), 'width': '40%'},
+                {'label': 'Total quantity supplied', 'width': '30%'},
+                {'label': 'Latest price', 'width': '30%'},
+            ], row, table_id='item-suppliers-table', label='Item suppliers', prefix='suppliers',
+            page_url=reverse('admin:inventory_item_change', args=[item.pk]),
+            fragment_url=reverse('admin:inventory_item_suppliers', args=[item.pk]),
+            stable_order=('supplier__id',), fragment='inventory-supplier',
+        )
+
     def get_formset(self, request, obj=None, **kwargs):
         formset = super().get_formset(request, obj, **kwargs)
 
         # Attach extra context as a property of the formset class
-        formset.custom_context_data = {
-            'supplier_summary': {
-                "headers": ["Supplier", f"Total Quantity Supplied ({p.plural(obj.individual_uom)})", f"Latest price per {obj.individual_uom}"],
-                "rows": [
-                    [to_link('admin:inventory_supplier_change', x['supplier__id'], x["supplier__name"]), x["total"], format_currency(x['latest_price']) if x['latest_price'] else ""] for x in obj.suppliers_summary()
-                ]
-            },
-        } if obj else {}
+        formset.custom_context_data = {'supplier_summary': self.summary_context(request, obj)} if obj else {}
         return formset
 
 
@@ -265,6 +310,7 @@ class ItemAdminForm(forms.ModelForm):
     class Meta:
         model = Item
         fields = "__all__"
+        labels = {'individual_uom': 'Individual unit', 'pack_uom': 'Pack unit'}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -279,25 +325,32 @@ class ItemAdminForm(forms.ModelForm):
             self.fields['category'].widget.can_view_related = False
             
             self.fields['category'].required = True
+            self.fields['category'].widget.attrs['data-ui-item-category'] = 'true'
+            if hasattr(self.fields['category'].widget, 'widget'):
+                self.fields['category'].widget.widget.attrs['data-ui-item-category'] = 'true'
 
         # Populate the attributes based on the selected category
         category_pk = instance.category.pk if instance and instance.category else None
+        if self.is_bound:
+            try:
+                category_pk = int(self.data.get(self.add_prefix('category'), ''))
+            except (ValueError, TypeError):
+                category_pk = None
         self.attribute_keys = {x['pk']: x['attributes'] for x in list(ItemCategory.objects.all().values("pk", "attributes"))}
         default_keys = self.attribute_keys.get(category_pk, [])
 
         if 'attributes' in self.fields:
-            self.fields['attributes'].widget = KeyValueFieldWidget(default_keys=default_keys)
+            self.fields['attributes'].widget = KeyValueFieldWidget(default_keys=default_keys, attrs={'data-ui-item-attributes': 'true'})
 
     def clean_attributes(self):
         category = self.cleaned_data.get('category', None)
-        attributes = self.cleaned_data.get('attributes', None)
+        attributes = self.cleaned_data.get('attributes') or {}
 
         if category is None:
             raise ValidationError("Please select a category first.")
 
         required_attributes = self.attribute_keys.get(category.pk)
         if category and required_attributes:
-            self.cleaned_data['attributes'] = required_attributes
             self.fields['attributes'].widget.default_keys = required_attributes
             if not attributes:
                 raise ValidationError("Please enter applicable attributes.")
@@ -308,7 +361,7 @@ class ItemAdminForm(forms.ModelForm):
 
 
 @admin.register(Item)
-class ItemAdmin(ReactiveAdminTableMixin, BaseAdmin):
+class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
     form = ItemAdminForm
     actions = None
 
@@ -321,10 +374,57 @@ class ItemAdmin(ReactiveAdminTableMixin, BaseAdmin):
     list_per_page = 20
     reactive_column_widths = (20, 40, 20, 20)
     reactive_numeric_columns = ('current_stock',)
+    change_form_template = 'components/forms/change_form.html'
+    ui_wide_fields = ('name', 'attributes', 'attributes_display')
+    ui_summary_fields = ('current_stock',)
+    ui_title_actions = True
+    ui_action_variants = {'deposit': 'deposit', 'withdraw': 'withdraw'}
+    ui_form_layout = 'stacked'
 
     class Media:
         css = {'all': ('core/reactive.css',)}
-        js = ('core/reactive.js', 'core/admin_table.js')
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/item_form.js')
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        context['ui_category_attributes'] = {str(category.pk): category.attributes for category in ItemCategory.objects.all()}
+        if change and obj:
+            # Validation may mutate the bound instance. Current stock must use
+            # the saved unit/pack configuration until the form saves successfully.
+            stock_item = (self.get_object(request, str(obj.pk)) or obj) if request.method == 'POST' else obj
+            total = stock_item.current_quantity
+            stats = []
+            if stock_item.pack_uom and stock_item.pack_quantity > 1:
+                packs, remainder = divmod(total, stock_item.pack_quantity)
+                stats.append({'label': 'Full packs', 'value': f'{packs:,}', 'unit': p.plural(stock_item.pack_uom, packs)})
+                stats.append({'label': 'Remaining individual units', 'value': f'{remainder:,}',
+                              'unit': p.plural(stock_item.individual_uom, remainder)})
+                footer = f'{stock_item.pack_quantity:,} {p.plural(stock_item.individual_uom, stock_item.pack_quantity)} per {stock_item.pack_uom}'
+            else:
+                stats.append({'label': 'Individual units', 'value': f'{total:,}',
+                              'unit': p.plural(stock_item.individual_uom, total)})
+                footer = 'This item is tracked in individual units.'
+            context['ui_sidebar_cards'] = {'general': {
+                'id': 'item-stock-card', 'title': 'Current stock', 'stats': stats, 'footer': footer,
+            }}
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def get_urls(self):
+        return [path('<path:object_id>/suppliers/', reactive_admin_view(require_GET(self.suppliers_view)),
+                     name='inventory_item_suppliers')] + super().get_urls()
+
+    def suppliers_view(self, request, object_id):
+        item = self.get_object(request, object_id)
+        if item is None:
+            raise Http404
+        if not self.has_view_or_change_permission(request, item):
+            raise PermissionDenied
+        table = ItemSupplierInline.summary_context(request, item)
+        if request.headers.get('HX-Request') != 'true' or request.headers.get('HX-History-Restore-Request') == 'true':
+            return redirect(table['url'])
+        response = render(request, 'components/reactive/data_table.html', {'table': table})
+        response['HX-Push-Url'] = table['url']
+        patch_vary_headers(response, ('HX-Request', 'HX-History-Restore-Request', 'Cookie'))
+        return response
 
     def get_inlines(self, request, obj):
         if obj:
@@ -338,7 +438,7 @@ class ItemAdmin(ReactiveAdminTableMixin, BaseAdmin):
     
         fieldsets = [
             (
-                None, { "fields": ["name", "category", attribute_field, "individual_uom", "pack_uom", "pack_quantity"] }
+                None, { "fields": ["name", "category", "individual_uom", "pack_uom", "pack_quantity", attribute_field] }
             )
         ]
         if obj:
@@ -488,7 +588,19 @@ class SupplierAdmin(ReactiveAdminTableMixin, BaseAdmin):
 
     class Media:
         css = {'all': ('core/reactive.css',)}
-        js = ('core/reactive.js', 'core/admin_table.js')
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js')
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        tabs = [
+            {'key': 'general', 'label': 'General', 'panel_id': 'supplier-general-panel'},
+        ]
+        for inline in context.get('inline_admin_formsets', ()):
+            tabs.append({
+                'key': inline.formset.prefix, 'label': 'Item',
+                'panel_id': inline.formset.prefix + '-group',
+            })
+        configure_detail_form(request, context, tabs)
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def get_urls(self):
         return [path('<path:object_id>/items/', reactive_admin_view(require_GET(self.items_view)),

@@ -10,12 +10,12 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 
-def modal_link(url, label, modal_id='ui-modal'):
+def modal_link(url, label, modal_id='ui-modal', css_class='ui-table-link'):
     """A normal navigation link enhanced to load a reusable dialog."""
     return format_html(
-        '<a class="ui-table-link" href="{}" hx-get="{}" hx-target="#{}-body" '
+        '<a class="{}" href="{}" hx-get="{}" hx-target="#{}-body" '
         'hx-swap="innerHTML" hx-sync="#{}:replace" hx-push-url="false">{}</a>',
-        url, url, modal_id, modal_id, label,
+        css_class, url, url, modal_id, modal_id, label,
     )
 
 

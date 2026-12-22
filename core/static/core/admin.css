@@ -1,0 +1,21 @@
+/* Shared admin layout styles, including models without reactive UI assets. */
+.ui-record-title {
+    margin: 0 0 1.25rem;
+    color: var(--color-font-important-light, var(--color-base-900));
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+.dark .ui-record-title { color: var(--color-font-important-dark, var(--color-base-100)); }
+.ui-record-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.25rem; }
+.ui-record-header > .ui-record-title { flex: 1; min-width: 0; margin: 0; }
+.ui-record-header > .ui-actions { flex-shrink: 0; flex-wrap: nowrap; margin: 0; }
+@media (max-width: 760px) {
+    .ui-record-header { flex-direction: column; align-items: flex-start; gap: .875rem; }
+    .ui-record-header > .ui-actions { align-self: flex-end; }
+}
+@media (max-width: 640px) {
+    .ui-record-title { font-size: 1.375rem; }
+}

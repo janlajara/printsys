@@ -33,15 +33,16 @@ def custom_header_title(context):
                 }
             )
 
-            parts.append(
-                {
-                    "link": reverse_lazy(
-                        f"{current_app}:{original._meta.app_label}_{original._meta.model_name}_change",
-                        args=[original.pk],
-                    ),
-                    "title": original,
-                }
-            )
+            if not context.get('change'):
+                parts.append(
+                    {
+                        "link": reverse_lazy(
+                            f"{current_app}:{original._meta.app_label}_{original._meta.model_name}_change",
+                            args=[original.pk],
+                        ),
+                        "title": original,
+                    }
+                )
         elif object := context.get("object"):
             parts.append(
                 {
@@ -52,15 +53,16 @@ def custom_header_title(context):
                 }
             )
 
-            parts.append(
-                {
-                    "link": reverse_lazy(
-                        f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
-                        args=[object.pk],
-                    ),
-                    "title": object,
-                }
-            )
+            if not context.get('change'):
+                parts.append(
+                    {
+                        "link": reverse_lazy(
+                            f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
+                            args=[object.pk],
+                        ),
+                        "title": object,
+                    }
+                )
         else:
             parts.append(
                 {
@@ -89,15 +91,16 @@ def custom_header_title(context):
             }
         )
 
-        parts.append(
-            {
-                "link": reverse_lazy(
-                    f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
-                    args=[object.pk],
-                ),
-                "title": object,
-            }
-        )
+        if not context.get('change'):
+            parts.append(
+                {
+                    "link": reverse_lazy(
+                        f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
+                        args=[object.pk],
+                    ),
+                    "title": object,
+                }
+            )
     elif (model_admin := context.get("model_admin")) and hasattr(model_admin, "model"):
         parts.append(
             {

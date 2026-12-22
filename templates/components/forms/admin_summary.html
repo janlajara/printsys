@@ -1,0 +1,6 @@
+{% for field in fields %}
+<div class="ui-form-summary">
+    <span>{{ field.label_tag }}</span>
+    <div>{% include 'unfold/helpers/field_readonly_value.html' %}</div>
+</div>
+{% endfor %}

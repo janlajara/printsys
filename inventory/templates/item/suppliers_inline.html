@@ -6,6 +6,6 @@
     {{ inline_admin_formset.formset.management_form }}
     {{ inline_admin_formset.formset.non_form_errors }}
 
-    {% component "unfold/components/table.html" with table=inline_admin_formset.formset.custom_context_data.supplier_summary striped=1 %}{% endcomponent %}
+    {% include 'components/reactive/table_region.html' with table=inline_admin_formset.formset.custom_context_data.supplier_summary %}
 
 </div>
