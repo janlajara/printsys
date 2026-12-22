@@ -68,6 +68,8 @@
 .ui-table tr:last-child td { border-bottom: 0; }
 .ui-table td { max-width: 20rem; overflow-wrap: anywhere; }
 .ui-table th.ui-number, .ui-table td.ui-number { text-align: right; font-variant-numeric: tabular-nums; }
+.ui-table th.ui-selection-column, .ui-table td.ui-selection-column { padding-inline: .25rem; text-align: center; }
+.ui-table .ui-selection-column input[type='checkbox'] { display: block; margin: 0 auto; }
 .ui-table time { white-space: nowrap; font-size: .75rem; }
 .ui-data-table .ui-table { min-width: 36rem; table-layout: fixed; }
 .ui-data-table .ui-quantity-action { flex-wrap: wrap; white-space: normal; }
@@ -98,6 +100,29 @@
 .ui-pagination .ui-button { min-height: 1.75rem; padding: .125rem .5rem; font-size: .75rem; }
 .ui-page-current { color: var(--color-primary-600); border-color: var(--color-primary-600); cursor: default; }
 .ui-alert { padding: .625rem .875rem; margin-bottom: .875rem; border: 1px solid var(--color-red-400); border-radius: var(--border-radius, .375rem); color: var(--color-red-600); }
+.ui-table-link { color: var(--color-primary-600); }
+.dark .ui-table-link { color: var(--color-primary-400); }
+.ui-settings-section { margin-bottom: 1.5rem; border: 1px solid var(--color-base-200); border-radius: .375rem; overflow: hidden; }
+.ui-settings-field { margin-bottom: 1rem; }
+.ui-settings-editor-page { max-width: 36rem; margin: 1rem auto; }
+.ui-settings-editor-page h1 { margin-bottom: 1rem; }
+.ui-field-error { color: var(--color-red-600); font-size: .75rem; }
+.ui-checkbox { width: 1rem; height: 1rem; }
+.ui-modal { position: fixed; inset: 0; margin: auto; width: min(32rem, calc(100% - 2rem)); height: fit-content; max-height: calc(100% - 2rem); overflow-y: auto; padding: 1.25rem; border: 1px solid var(--color-base-200); border-radius: .5rem; background: white; color: var(--color-base-900); }
+.ui-modal::backdrop { background: rgb(0 0 0 / .45); }
+.ui-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.ui-modal-header h2 { font-size: 1.125rem; font-weight: 600; }
+.ui-modal-content { position: relative; min-height: 5rem; }
+.ui-modal-loading { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; pointer-events: none; }
+.ui-modal[aria-busy='true'] .ui-modal-loading { display: flex; }
+.ui-modal[aria-busy='true'] [data-ui-modal-body] { opacity: .5; }
+.ui-modal [hidden] { display: none !important; }
+.ui-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
+.ui-delete-action { margin-right: auto; }
+.ui-button-danger { color: var(--color-red-600); border-color: var(--color-red-400); }
+.dark .ui-modal { border-color: var(--color-base-700); background: var(--color-base-900); color: var(--color-base-100); }
+.dark .ui-field-error, .dark .ui-button-danger { color: var(--color-red-400); }
+.dark .ui-settings-section { border-color: var(--color-base-700); }
 .dark .ui-filter-bar, .dark .ui-input, .dark .ui-button, .dark .ui-pagination, .dark .ui-surface, .dark .ui-panel-heading, .dark .ui-report-tabs, .dark .ui-table th, .dark .ui-table td { border-color: var(--color-base-700); }
 .dark .ui-input, .dark .ui-surface { background: var(--color-base-900); }
 .dark .ui-input { color-scheme: dark; }

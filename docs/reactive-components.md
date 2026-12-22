@@ -56,6 +56,8 @@ are in `core/static/core/reactive.js` and `reactive.css`.
 | `table.html` | Compact semantic tables with numeric alignment and contained horizontal scrolling on narrow screens. |
 | `table_region.html` | Persistent request status/error scope for an independently updated sortable table. Include with `table` from `core.ui.paginated_table`. |
 | `data_table.html` | Swappable table with optional sortable headers, pagination, page-size selection, spinner overlay, and fixed column widths. Used by Supplier items, Stock Summary, and Movement History. |
+| `modal.html` | Reusable native dialog with loading, request errors, keyboard dismissal, and an HTMX fragment target. Load `core/modal.js` once. |
+| `spinner.html` | Shared, reduced-motion-aware spinner used by tables and dialogs. |
 | `chart.html` | Chart.js bar chart initialized by Alpine, with a theme observer and cleanup when removed. |
 
 The dashboard template shows how to connect `reactiveRegion` to HTMX's request
@@ -126,6 +128,66 @@ to the persistent region's busy state.
 The persistent region cancels superseded requests, reports failures without
 replacing successful table content, and disables history snapshots of edit forms.
 Expired sessions use `HX-Redirect` to show the full login page.
+
+## Inventory navigation and Settings
+
+The Items and Suppliers change lists use `core.admin_tables.ReactiveAdminTableMixin`
+to render Django's native ChangeList through the shared table component. It keeps
+admin permissions, escaped display cells, record links, popup selection, bulk
+actions when enabled, and the Items search/category filter. Items and Suppliers
+disable bulk actions, so their tables have no selection checkbox column.
+Sorting, pagination and page sizes
+replace only the results; `core/admin_table.js` preserves search/filter state and
+reinitializes Unfold bulk selection after replacement. The mixin accepts column
+widths and numeric-column names on each ModelAdmin. Native filter navigation and
+bulk-action POSTs retain their usual admin behavior.
+
+Inventory is a collapsible sidebar group with text-only Items, Suppliers, and
+Settings links. The old navigation tabs between inventory models are removed;
+individual record tabs (such as a supplier's Item tab) remain. Settings is visible
+only to active superusers. Its page, fragment endpoints, create/edit/delete
+operations, and the legacy category/purpose admin routes all enforce that access.
+
+Inventory Settings combines Item Categories and Stock Action Purpose. Each section
+uses the shared table with its own sorting, pagination, spinner, and page size.
+`state_prefix` lets the shared script merge current sibling-table parameters into
+links and refresh requests. The Add links use `data-ui-state-link` to carry the
+current table state into dialogs. Saving or deleting refreshes only the affected
+table, including clamping its page after the last record on a page is deleted.
+
+Category forms preserve the existing Attributes field. Writes use normal Django
+validation, CSRF protection, transactions, and the admin audit log. Deleting a
+category clears linked items' category without deleting their stock. Deleting a
+purpose clears its reference on existing stock movements without deleting them;
+the confirmation explains these effects before the POST.
+
+## Reusable reactive dialogs
+
+Include `components/reactive/modal.html` once and load `core/modal.js` alongside
+the shared stylesheet. The default modal ID is `ui-modal`; override `modal_id` to
+reuse it elsewhere. `core.ui.modal_link(url, label, modal_id)` creates a normal
+link enhanced to request content into `#<modal_id>-body`. Use the same target and
+`hx-sync="#<modal_id>:replace"` for other dialog openers.
+
+Return a fragment with `data-modal-title` and a normal CSRF-protected POST form,
+enhanced with `hx-post`, `hx-target`, and `hx-swap="innerHTML"`. Return a full
+editor page for ordinary navigation. Validation responses use HTTP 422 and remain
+inside the dialog. Other failures keep the current content and show a retryable
+error. Close/Cancel buttons use `data-ui-modal-close`; Escape uses native dialog
+behavior. Closing cancels an outstanding dialog request, and superseded responses
+cannot clear the current request's loading indicator.
+
+On success, return HTTP 204 with an `HX-Trigger` event such as:
+
+```json
+{"ui-modal-saved": {"modalId": "ui-modal", "tableId": "settings-categories-table"}}
+```
+
+The shared dialog closes, and a table with `refresh_url` reloads when that event's
+`tableId` matches its ID. The table continues using its persistent request scope.
+This contract keeps CRUD, dialog lifecycle, and table rendering independent of
+the underlying model or page. Both dialogs and tables use overlay spinners that
+add no layout space and respect reduced-motion preferences.
 
 ## Local verification
 

@@ -1,16 +1,19 @@
 {% load i18n unfold %}
-<div id="{{ table.id }}" class="ui-data-table" data-ui-results hx-params="none">
+<div id="{{ table.id }}" class="ui-data-table" data-ui-results hx-params="none"{% if table.state_prefix %} data-ui-state-prefix="{{ table.state_prefix }}"{% endif %}{% if table.refresh_url %}
+     hx-get="{{ table.refresh_url }}" hx-trigger="ui-modal-saved[detail.tableId === '{{ table.id }}'] from:body" hx-target="this" hx-swap="outerHTML"{% endif %}>
     <div{% if not table.embedded %} class="ui-surface"{% endif %}>
         <div class="ui-data-table-content">
         <div class="ui-table-scroll">
-            <table class="ui-table" aria-label="{{ table.label }}">
+            <table class="ui-table{% if table.table_html_id %} result-list{% endif %}"{% if table.table_html_id %} id="{{ table.table_html_id }}"{% endif %} aria-label="{{ table.label }}">
                 <colgroup>
                     {% for header in table.headers %}<col{% if header.width %} style="width: {{ header.width }}"{% endif %}>{% endfor %}
                 </colgroup>
                 <thead><tr>
                     {% for header in table.headers %}
-                        <th scope="col"{% if header.numeric %} class="ui-number"{% endif %}{% if header.url %} aria-sort="{{ header.aria_sort }}"{% endif %}>
-                            {% if header.url %}
+                        <th scope="col"{% if header.checkbox %} class="ui-selection-column"{% elif header.numeric %} class="ui-number"{% endif %}{% if header.url %} aria-sort="{{ header.aria_sort }}"{% endif %}>
+                            {% if header.checkbox %}
+                                <input type="checkbox" id="action-toggle" class="action-toggle" aria-label="Select all records on this page">
+                            {% elif header.url %}
                                 <a class="ui-table-sort" href="{{ header.url }}" hx-get="{{ header.request_url }}" hx-target="{{ table.target }}" hx-swap="outerHTML">
                                     {{ header.label }} <span aria-hidden="true">{{ header.indicator }}</span>
                                 </a>
@@ -21,7 +24,7 @@
                 <tbody>
                     {% for row in table.rows %}
                         <tr>{% for cell in row %}{% with header=table.headers|index:forloop.counter0 %}
-                            <td{% if header.numeric %} class="ui-number"{% endif %} data-label="{{ header.label }}">{{ cell }}</td>
+                            <td{% if header.checkbox %} class="ui-selection-column"{% elif header.numeric %} class="ui-number"{% endif %} data-label="{{ header.label }}">{{ cell }}</td>
                         {% endwith %}{% endfor %}</tr>
                     {% empty %}
                         <tr><td colspan="{{ table.headers|length }}" class="ui-empty-state">{% if table.empty_label %}{{ table.empty_label }}{% else %}{% trans "No data" %}{% endif %}</td></tr>
@@ -30,10 +33,7 @@
             </table>
         </div>
         <div class="ui-data-table-loading" role="status" aria-label="{% trans 'Loading table data' %}">
-            <svg class="ui-data-table-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".2"></circle>
-                <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
-            </svg>
+            {% include 'components/reactive/spinner.html' %}
         </div>
         </div>
         <nav class="ui-pagination" aria-label="{{ table.label }} pagination">

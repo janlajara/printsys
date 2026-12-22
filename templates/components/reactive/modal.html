@@ -1,0 +1,16 @@
+{% with modal_id=modal_id|default:'ui-modal' %}
+<dialog id="{{ modal_id }}" class="ui-modal" data-ui-modal aria-labelledby="{{ modal_id }}-title"
+        aria-busy="false" hx-history="false" hx-sync="this:replace">
+    <header class="ui-modal-header">
+        <h2 id="{{ modal_id }}-title" data-ui-modal-title>Details</h2>
+        <button type="button" class="ui-button" data-ui-modal-close aria-label="Close dialog">×</button>
+    </header>
+    <div class="ui-modal-error ui-alert" data-ui-modal-error role="alert" hidden></div>
+    <div class="ui-modal-content">
+        <div id="{{ modal_id }}-body" data-ui-modal-body></div>
+        <div class="ui-modal-loading" role="status" aria-label="Loading dialog">
+            {% include 'components/reactive/spinner.html' %}
+        </div>
+    </div>
+</dialog>
+{% endwith %}

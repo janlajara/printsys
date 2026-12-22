@@ -1,0 +1,20 @@
+{% extends 'admin/change_list.html' %}
+
+{% block content %}
+<section class="ui-reactive ui-admin-list" data-ui-admin-list data-results-target="{{ reactive_table.target }}"
+         data-search-label="Search {{ cl.opts.verbose_name_plural }}"
+         x-data="reactiveRegion" hx-sync="this:replace" hx-history="false"
+         data-error-message="The table could not be updated. Please try again."
+         x-bind:aria-busy="busy ? 'true' : 'false'"
+         x-on:htmx:before-request.camel="begin($event)" x-on:htmx:after-request.camel="finish($event)"
+         x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'">
+    {% include 'components/reactive/request_error.html' %}
+    {{ block.super }}
+</section>
+{% endblock %}
+
+{% block result_list %}
+    {% include 'components/reactive/admin_results.html' %}
+{% endblock %}
+
+{% block pagination %}{% endblock %}

@@ -7,6 +7,16 @@ from django.contrib import admin
 from django.core.paginator import Paginator
 from django.http import HttpResponse
 from django.urls import reverse
+from django.utils.html import format_html
+
+
+def modal_link(url, label, modal_id='ui-modal'):
+    """A normal navigation link enhanced to load a reusable dialog."""
+    return format_html(
+        '<a class="ui-table-link" href="{}" hx-get="{}" hx-target="#{}-body" '
+        'hx-swap="innerHTML" hx-sync="#{}:replace" hx-push-url="false">{}</a>',
+        url, url, modal_id, modal_id, label,
+    )
 
 
 def reactive_admin_view(view):
@@ -88,7 +98,8 @@ def paginated_table(request, queryset, columns, row_formatter, *, table_id, labe
     previous = page_link(page.previous_page_number()) if page.has_previous() else None
     following = page_link(page.next_page_number()) if page.has_next() else None
     return {
-        'id': table_id, 'target': '#' + table_id, 'label': label, 'url': url(), 'headers': headers,
+        'id': table_id, 'target': '#' + table_id, 'state_prefix': prefix,
+        'label': label, 'url': url(), 'headers': headers,
         'rows': [row_formatter(row) for row in page], 'page': page,
         'page_links': [page_link(number) for number in page.paginator.get_elided_page_range(
             page.number, on_each_side=1, on_ends=1)],

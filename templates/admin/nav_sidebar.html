@@ -1,5 +1,17 @@
 {% load i18n unfold %}
 
+<style>
+    #nav-sidebar-inner h2:has(.inventory-navigation-label) + ol {
+        margin-left: 2.25rem;
+        padding-left: .75rem;
+        border-left: 1px solid var(--color-base-700);
+    }
+    #nav-sidebar-inner h2:has(.inventory-navigation-label) + ol > li > a {
+        margin-left: 0;
+        margin-right: 0;
+    }
+</style>
+
 <div class="relative z-60">
     <div class="fixed hidden xl:relative xl:block w-[288px] {% element_classes 'navigation_wrapper' %}" x-bind:class="{'xl:hidden!': !sidebarDesktopOpen, 'block!': sidebarMobileOpen}">
         <div class="bg-base-50 relative z-30 dark:bg-base-900">

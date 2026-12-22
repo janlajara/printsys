@@ -1,0 +1,28 @@
+{% extends 'unfold/layouts/base_simple.html' %}
+{% load static unfold %}
+{% block title %}Inventory settings | {{ site_title }}{% endblock %}
+{% block branding %}{% include 'unfold/helpers/site_branding.html' %}{% endblock %}
+{% block extrahead %}
+    {{ block.super }}
+    {% include 'components/reactive/assets.html' %}
+    <script src="{% static 'core/modal.js' %}"></script>
+{% endblock %}
+{% block content %}
+{% component 'unfold/components/container.html' %}
+    <section id="settings-categories" class="ui-settings-section" aria-labelledby="categories-heading">
+        <div class="ui-panel-heading"><div><h2 id="categories-heading">Item Categories</h2><p class="ui-muted">Organize items in your inventory.</p></div>
+            <a class="ui-button ui-button-primary" href="{{ add_category_url }}" data-ui-state-link
+               hx-get="{{ add_category_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
+        </div>
+        {% include 'components/reactive/table_region.html' with table=categories_table %}
+    </section>
+    <section id="settings-purposes" class="ui-settings-section" aria-labelledby="purposes-heading">
+        <div class="ui-panel-heading"><div><h2 id="purposes-heading">Stock Action Purpose</h2><p class="ui-muted">Define reasons for deposits and withdrawals.</p></div>
+            <a class="ui-button ui-button-primary" href="{{ add_purpose_url }}" data-ui-state-link
+               hx-get="{{ add_purpose_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
+        </div>
+        {% include 'components/reactive/table_region.html' with table=purposes_table %}
+    </section>
+    {% include 'components/reactive/modal.html' %}
+{% endcomponent %}
+{% endblock %}

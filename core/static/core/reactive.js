@@ -228,6 +228,30 @@
                 htmx.process(select);
             }
         });
+        const current = new URL(window.location.href);
+        const applyState = (element, prefix, browserLink = false) => {
+            const original = element.getAttribute('hx-get');
+            if (!original) return;
+            const url = new URL(browserLink ? element.href : original, current);
+            for (const key of [...url.searchParams.keys()]) {
+                if (!prefix || !key.startsWith(prefix + '_')) url.searchParams.delete(key);
+            }
+            for (const [key, value] of current.searchParams) {
+                if (!prefix || !key.startsWith(prefix + '_')) url.searchParams.append(key, value);
+            }
+            if (browserLink) element.href = url.pathname + url.search + url.hash;
+            const requestUrl = new URL(original, current).pathname + url.search;
+            if (original !== requestUrl) {
+                element.setAttribute('hx-get', requestUrl);
+                htmx.process(element);
+            }
+        };
+        document.querySelectorAll('[data-ui-state-prefix]').forEach(table => {
+            table.querySelectorAll('a[hx-get]').forEach(link => applyState(link, table.dataset.uiStatePrefix, true));
+            table.querySelectorAll('select[hx-get]').forEach(select => applyState(select, table.dataset.uiStatePrefix));
+            applyState(table, null);
+        });
+        document.querySelectorAll('[data-ui-state-link]').forEach(link => applyState(link, null, true));
     };
     document.addEventListener('htmx:pushedIntoHistory', syncPaginationLinks);
     document.addEventListener('htmx:afterSwap', syncPaginationLinks);

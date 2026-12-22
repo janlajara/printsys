@@ -3,7 +3,30 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
-from inventory.models import ItemCategory
+from inventory.models import ItemCategory, StockMovementPurpose
+
+
+class InventorySettingsForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'ui-checkbox' if isinstance(field.widget, forms.CheckboxInput) else 'ui-input'
+            if isinstance(field.widget, forms.Textarea):
+                field.widget.attrs['rows'] = 3
+
+
+class ItemCategorySettingsForm(InventorySettingsForm):
+    class Meta:
+        model = ItemCategory
+        fields = ('name', 'description', 'attributes')
+        help_texts = {'attributes': 'Comma-separated attribute names, for example Brand, Size.'}
+
+
+class StockPurposeSettingsForm(InventorySettingsForm):
+    class Meta:
+        model = StockMovementPurpose
+        fields = ('name', 'description', 'is_active')
+        labels = {'is_active': 'Active'}
 
 
 class DashboardFilterForm(forms.Form):

@@ -31,6 +31,7 @@ from unfold.contrib.forms.widgets import ArrayWidget
 
 
 from core.admin import KeyValueFieldWidget, BaseAdmin
+from core.admin_tables import ReactiveAdminTableMixin
 from .models import Item, ItemCategory, StockMovement, Supplier, StockMovementPurpose
 
 p = inflect.engine()
@@ -307,8 +308,9 @@ class ItemAdminForm(forms.ModelForm):
 
 
 @admin.register(Item)
-class ItemAdmin(BaseAdmin):
+class ItemAdmin(ReactiveAdminTableMixin, BaseAdmin):
     form = ItemAdminForm
+    actions = None
 
     actions_detail = ["deposit", "withdraw"]
     list_display_links = ["category", "description_display"]
@@ -317,6 +319,12 @@ class ItemAdmin(BaseAdmin):
     ordering = ["category", "name"]
     search_fields = ['description']
     list_per_page = 20
+    reactive_column_widths = (20, 40, 20, 20)
+    reactive_numeric_columns = ('current_stock',)
+
+    class Media:
+        css = {'all': ('core/reactive.css',)}
+        js = ('core/reactive.js', 'core/admin_table.js')
 
     def get_inlines(self, request, obj):
         if obj:
@@ -350,6 +358,7 @@ class ItemAdmin(BaseAdmin):
     def description_display(self, obj):
         return obj.description or obj.name
     description_display.short_description = "Item"
+    description_display.admin_order_field = 'description'
 
     def uom_display(self, obj):
         if obj:
@@ -471,13 +480,15 @@ class ItemAdmin(BaseAdmin):
 
 
 @admin.register(Supplier)
-class SupplierAdmin(BaseAdmin):
+class SupplierAdmin(ReactiveAdminTableMixin, BaseAdmin):
+    actions = None
     list_display = ["name", "contact_person", "email"]
     change_form_template = 'supplier/change_form.html'
+    reactive_column_widths = (40, 30, 30)
 
     class Media:
         css = {'all': ('core/reactive.css',)}
-        js = ('core/reactive.js',)
+        js = ('core/reactive.js', 'core/admin_table.js')
 
     def get_urls(self):
         return [path('<path:object_id>/items/', reactive_admin_view(require_GET(self.items_view)),
@@ -504,8 +515,25 @@ class SupplierAdmin(BaseAdmin):
         return []
 
 
+class InventorySettingsAdmin(BaseAdmin):
+    def has_module_permission(self, request):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+    def has_add_permission(self, request):
+        return self.has_module_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        return self.has_module_permission(request)
+
+
 @admin.register(ItemCategory)
-class ItemCategoryAdmin(BaseAdmin):
+class ItemCategoryAdmin(InventorySettingsAdmin):
     formfield_overrides = {
         ArrayField: {
             "widget": ArrayWidget,
@@ -516,5 +544,5 @@ class ItemCategoryAdmin(BaseAdmin):
 
 
 @admin.register(StockMovementPurpose)
-class StockMovementPurposeAdmin(BaseAdmin):
+class StockMovementPurposeAdmin(InventorySettingsAdmin):
     list_display = ["name", "description", "is_active"]
