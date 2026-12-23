@@ -24,7 +24,7 @@
             {% if section.sidebar_card %}
                 <div class="ui-form-sidebar-layout">
                     <div class="ui-form-editor">{% include 'components/forms/section_fields.html' %}</div>
-                    {% include 'components/forms/data_card.html' with card=section.sidebar_card %}
+                    {% if section.sidebar_card.stack_id %}{% include 'components/forms/data_card_stack.html' with card=section.sidebar_card %}{% else %}{% include 'components/forms/data_card.html' with card=section.sidebar_card %}{% endif %}
                 </div>
             {% else %}{% include 'components/forms/section_fields.html' %}{% endif %}
             {% if section.inline %}{% include section.inline.opts.template with inline_admin_formset=section.inline %}{% endif %}

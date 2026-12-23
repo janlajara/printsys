@@ -1,0 +1,45 @@
+<section data-modal-title="{{ title }}" data-modal-size="wide">
+{% if mode == 'view' %}
+    {% if record.is_deleted %}<div class="ui-deleted-notice"><strong>Deleted record · excluded from current stock</strong></div>{% endif %}
+    <p class="ui-form-help ui-movement-context">{{ item }} · Movement #{{ record.pk }}</p>
+    <div x-data="{activeTab: 'details'}">
+        {% include 'components/navigation/tabs.html' with tabs=audit_tabs tab_id='movement' tab_label='Movement information' local_tabs=True %}
+        <section id="movement-details-panel" role="tabpanel" aria-labelledby="movement-details-tab" x-show="activeTab === 'details'">
+            <dl class="ui-movement-details">
+                {% for label,value in values.items %}<div{% if label == 'Remarks' %} class="ui-stock-wide"{% endif %}><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+            </dl>
+        </section>
+        <section id="movement-changes-panel" role="tabpanel" aria-labelledby="movement-changes-tab" x-show="activeTab === 'changes'" x-cloak>
+            <div class="ui-audit-list">
+                {% for event in events %}
+                    <article class="ui-audit-event">
+                        <header><div><strong>{{ event.kind }}</strong><p>{{ event.actor }}</p></div><time>{{ event.when|date:'M j, Y, g:i A' }}</time></header>
+                        {% if event.changes %}<table class="ui-audit-diff" aria-label="{{ event.kind }} values"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{% for change in event.changes %}<tr><td>{{ change.field }}</td><td>{{ change.before }}</td><td>{{ change.after }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+                        {% if event.deleted_values %}<div class="ui-audit-reason"><strong>Values retained at deletion</strong><dl>{% for label,value in event.deleted_values.items %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></div>{% endif %}
+                        <div class="ui-audit-reason"><strong>{% if event.kind == 'Deleted' %}Reason for deletion{% elif event.kind == 'Corrected' %}Reason for correction{% else %}Reason{% endif %}</strong><p>{{ event.reason }}</p></div>
+                        {% if event.impact != None %}<div class="ui-audit-impact">Stock impact: <strong>{{ event.impact_text }}</strong><p>{{ event.stock_before }} → <strong>{{ event.stock_after }}</strong></p></div>{% endif %}
+                    </article>
+                {% empty %}<p class="ui-form-help">No changes recorded. This entry predates change tracking.</p>{% endfor %}
+            </div>
+        </section>
+    </div>
+    <div class="ui-actions ui-modal-actions"><a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Close</a>{% if can_correct %}<a class="ui-button ui-button-primary" href="{{ edit_url }}" {% if partial %}hx-get="{{ edit_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Edit movement</a>{% endif %}</div>
+{% else %}
+    <p class="ui-form-help ui-movement-context">{{ item }} · Movement #{{ record.pk }}</p>
+    <form method="post" action="{{ action_url }}"{% if partial %} hx-post="{{ action_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}{% if mode == 'edit' %} data-movement-correction{% endif %}>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="ui-field-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% if hidden.errors %}<div class="ui-field-error">{{ hidden.errors }}</div>{% endif %}{% endfor %}
+        {% if mode == 'delete' %}<div class="ui-deleted-notice">Deleting this movement changes current stock from <strong>{{ stock_before }}</strong> to <strong>{{ stock_after }}</strong>. The original values and change history will remain available; this movement will be excluded from stock.</div>{% endif %}
+        <div class="ui-stock-fields">
+            {% for field in form.visible_fields %}<div class="ui-field{% if field.name == 'timestamp' or field.name == 'remarks' or field.name == 'reason' %} ui-stock-wide{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.name == 'quantity' %}<span class="ui-form-help">{% if record.is_packed %}{{ item.pack_uom }} · Original pack size: {{ record.pack_quantity }} {{ item.individual_uom }}{% else %}{{ item.individual_uom }}{% endif %}</span>{% endif %}{% if field.name == 'unit_price' %}<span class="ui-form-help">Price per {% if record.is_packed %}{{ item.pack_uom }}{% else %}{{ item.individual_uom }}{% endif %}</span>{% endif %}{% if field.errors %}<div class="ui-field-error" role="alert">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+            {% if mode == 'edit' %}<div class="ui-field"><span class="ui-form-help">Recorded by</span><span>{{ record.user.get_full_name|default:record.user|default:'—' }}</span></div>{% endif %}
+        </div>
+        {% if mode == 'edit' %}{{ correction_config|json_script:'movement-correction-config' }}<div class="ui-stock-totals"><div><span>Stock after correction</span><strong data-correction-stock>{{ stock_before }}</strong></div></div>{% endif %}
+        <div class="ui-actions ui-modal-actions ui-stock-editor-actions">
+            {% if mode == 'edit' %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}" {% if partial %}hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
+            <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a><button class="ui-button {% if mode == 'delete' %}ui-button-danger{% else %}ui-button-primary{% endif %}" type="submit" hx-disabled-elt="this">{% if mode == 'delete' %}Delete{% else %}Save{% endif %}</button>
+        </div>
+    </form>
+{% endif %}
+</section>

@@ -84,7 +84,7 @@ class WithdrawForm(forms.Form):
 class DepositForm(WithdrawForm):
     supplier = forms.ModelChoiceField(
         queryset=Supplier.objects.all(),
-        required=False, widget=UnfoldAdminSelect2Widget
+        required=False, widget=forms.Select
     )
     price_unit = forms.ChoiceField(choices=(), required=False)
     unit_price = forms.DecimalField(decimal_places=10, max_digits=20, min_value=0, required=False,
@@ -92,7 +92,6 @@ class DepositForm(WithdrawForm):
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['supplier'].widget = forms.Select(attrs={'class': 'ui-input'})
         packed = bool(self.item and self.item.pack_uom and self.item.pack_quantity > 1)
         self.fields['price_unit'].choices = ([('pack', self.item.pack_uom)] if packed else []) + [('individual', self.item.individual_uom)]
         self.fields['price_unit'].initial = 'pack' if packed else 'individual'
@@ -101,6 +100,8 @@ class DepositForm(WithdrawForm):
 
     def clean(self):
         data = super().clean()
+        if data.get('individual_quantity') and not data.get('pack_quantity') and data.get('price_unit') == 'pack':
+            self.add_error('price_unit', 'Choose the individual price unit when no packs are deposited.')
         # Older full-page clients used price per movement unit. New forms always
         # submit an explicit basis shared by both quantities.
         if data.get('unit_price') is not None and not data.get('price_unit'):
@@ -110,60 +111,32 @@ class DepositForm(WithdrawForm):
 
 
 class StockMovementInline(TabularInline):
-    template = 'item/stock_history.html'
-    verbose_name = "Stock History"
-    verbose_name_plural = "Stock History"
+    """Read-only register presentation; corrections use their own audited modal."""
     model = StockMovement
-    tab = True
-    hide_title = True
-    can_delete = True
-    ordering = ('-timestamp', '-pk')
-    per_page = 10
+    template = 'item/stock_history_inline.html'
+    verbose_name = 'Stock History'
+    verbose_name_plural = 'Stock History'
     extra = 0
-    min_num = 0
     max_num = 0
-
-    def get_fields(self, request, obj=None):
-        if request.user.is_superuser:
-            return ('timestamp', 'movement_type', 'quantity', 'uom_display', 'unit_price', 'user', 'supplier', 'purpose_display', 'remarks')
-        else:
-            return ('timestamp', 'movement_type_display', 'quantity_display', 'unit_price_display', 'user', 'supplier', 'purpose_display', 'remarks')
-    
-    def get_readonly_fields(self, request, obj=None):
-        if request.user.is_superuser:
-            return ('timestamp', 'uom_display', 'user', 'purpose_display', 'remarks')
-        else:
-            return ('movement_type_display', 'quantity_display', 'unit_price_display', 'timestamp', 'user', 'supplier', 'purpose_display', 'remarks')
+    can_delete = False
 
     def has_view_permission(self, request, obj=None):
         return request.user.is_active
 
-    def unit_price_display(self, obj):
-        return format_currency(obj.unit_price) if obj.unit_price else ""
-    unit_price_display.short_description = "Unit Price"
+    def has_add_permission(self, request, obj=None):
+        return False
 
-    def movement_type_display(self, obj):
-        style = "color: var(--color-green-400)" if obj.movement_type == StockMovement.DEPOSIT else "color: var(--color-red-400)"
-        return format_html('<span style="{};">{}</span>', style, obj.movement_type)
+    def has_change_permission(self, request, obj=None):
+        return False
 
-    def quantity_display(self, obj):
-        style = "color: var(--color-green-400)" if obj.movement_type == StockMovement.DEPOSIT else "color: var(--color-red-400)"
-        unit_of_measure = obj.item.pack_uom if obj.is_packed else obj.item.individual_uom
-        if obj.quantity:
-            quantity = pluralize_uom(obj.quantity, unit_of_measure)
-            if obj.is_packed:
-                quantity += f" ( x {pluralize_uom(obj.pack_quantity, obj.item.individual_uom)} )"
-            return format_html('<span style="{};">{}</span>', style, quantity)
-        else:
-            return "-"
-    quantity_display.short_description = "Quantity"
+    def get_queryset(self, request):
+        return super().get_queryset(request).none()
 
-    def uom_display(self, obj):
-        return obj.item.pack_uom if obj.is_packed else obj.item.individual_uom
-    uom_display.short_description = "Unit of Measure"
-
-    def purpose_display(self, obj):
-        return obj.purpose.name if obj.purpose else '—'
+    def get_formset(self, request, obj=None, **kwargs):
+        from inventory.movement_history import history_context
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.history_context = history_context(request, obj) if obj else {}
+        return formset
 
 
 class SupplierItemInline(NonrelatedTabularInline):
@@ -399,18 +372,18 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
     reactive_column_widths = (20, 40, 20, 20)
     reactive_numeric_columns = ('current_stock',)
     change_form_template = 'components/forms/change_form.html'
-    ui_wide_fields = ('name', 'attributes', 'attributes_display')
+    ui_wide_fields = ()
     ui_summary_fields = ('current_stock',)
     ui_title_actions = True
     ui_action_variants = {'deposit': 'deposit', 'withdraw': 'withdraw'}
-    ui_form_layout = 'stacked'
+    ui_form_layout = 'two-column'
 
     class Media:
         css = {'all': ('core/reactive.css',)}
         js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/item_form.js', 'core/modal.js', 'core/stock_action.js', 'core/stock_history.js')
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
-        context['ui_stock_modal'] = bool(change and obj and self.has_change_permission(request, obj))
+        context['ui_stock_modal'] = bool(change and obj)
         context['ui_category_attributes'] = {str(category.pk): category.attributes for category in ItemCategory.objects.all()}
         if change and obj:
             # Validation may mutate the bound instance. Current stock must use
@@ -433,40 +406,124 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         else:
             stats = [{'label': 'Individual units', 'value': f'{total:,}', 'unit': p.plural(stock_item.individual_uom, total)}]
             footer = 'This item is tracked in individual units.'
-        return {'id': 'item-stock-card', 'title': 'Current stock', 'stats': stats, 'footer': footer}
+        return {'id': 'item-stock-card', 'title': 'Current stock', 'stats': stats, 'footer': footer,
+                'combined': True, 'stack_id': 'item-data-cards', 'related_cards': [ItemAdmin.latest_price_card(stock_item)]}
+
+    @staticmethod
+    def latest_price_card(item):
+        from inventory.movement_history import price_text
+        card = {'id': 'item-latest-price-card', 'title': 'Latest price', 'stats': []}
+        latest = StockMovement.objects.filter(item=item, movement_type=StockMovement.DEPOSIT,
+                    unit_price__isnull=False).exclude(is_packed=True, pack_quantity=0).select_related('supplier').order_by('-timestamp', '-pk').first()
+        if latest is None:
+            card['empty_message'] = 'No price recorded'
+            return card
+        individual_price = latest.unit_price / latest.pack_quantity if latest.is_packed else latest.unit_price
+        if item.pack_uom and item.pack_quantity > 1:
+            stat = {'value': price_text(individual_price * item.pack_quantity), 'unit': '/ ' + item.pack_uom,
+                    'secondary': price_text(individual_price) + ' / ' + item.individual_uom}
+        else:
+            stat = {'value': price_text(individual_price), 'unit': '/ ' + item.individual_uom}
+        card['stats'] = [stat]
+        card['details'] = [
+            {'label': 'Price as of', 'value': timezone.localtime(latest.timestamp).strftime('%d %b %Y, %I:%M %p')},
+            {'label': 'Supplier', 'value': str(latest.supplier) if latest.supplier_id else 'Not recorded',
+             'url': reverse('admin:inventory_supplier_change', args=[latest.supplier_id]) if latest.supplier_id else None},
+        ]
+        return card
 
     def get_urls(self):
         urls = super().get_urls()
         for pattern in urls:
             if pattern.name in ('inventory_item_deposit', 'inventory_item_withdraw'):
                 pattern.callback = reactive_admin_view(pattern.callback)
-        return [path('<path:object_id>/stock-history/', reactive_admin_view(require_GET(self.stock_history_view)),
+        return [path('<path:object_id>/movements/<int:record_id>/<str:mode>/', reactive_admin_view(self.movement_view),
+                     name='inventory_item_movement'),
+                path('<path:object_id>/stock-history/', reactive_admin_view(require_GET(self.stock_history_view)),
                      name='inventory_item_stock_history'),
                 path('<path:object_id>/suppliers/', reactive_admin_view(require_GET(self.suppliers_view)),
                      name='inventory_item_suppliers')] + urls
 
     def stock_history_view(self, request, object_id):
+        from inventory.movement_history import history_context
         item = self.get_object(request, object_id)
         if item is None:
             raise Http404
         if not self.has_view_or_change_permission(request, item):
             raise PermissionDenied
-        if request.headers.get('HX-Request') != 'true':
-            return redirect(reverse('admin:inventory_item_change', args=[item.pk]) + '#movements')
-        # Build the same permission-filtered native formset as a full change page.
-        response = self.change_view(request, str(item.pk))
-        context = getattr(response, 'context_data', None)
-        if context is None:
-            return response
-        inline = next((inline for inline in context['inline_admin_formsets']
-                       if inline.opts.model is StockMovement), None)
-        if inline is None:
+        if request.headers.get('HX-Request') != 'true' or request.headers.get('HX-History-Restore-Request') == 'true':
+            return redirect(reverse('admin:inventory_item_change', args=[item.pk]) + '?' + request.GET.urlencode() + '#movements')
+        response = render(request, 'item/stock_history.html', history_context(request, item))
+        if request.headers.get('HX-Trigger') != 'item-stock-history':
+            response['HX-Push-Url'] = reverse('admin:inventory_item_change', args=[item.pk]) + '?' + request.GET.urlencode() + '#movements'
+        patch_vary_headers(response, ('HX-Request', 'HX-History-Restore-Request', 'Cookie'))
+        return response
+
+    def movement_view(self, request, object_id, record_id, mode):
+        from inventory.movement_history import CorrectionForm, DeletionForm, correct_movement, audit_context, snapshot_values, stock_text
+        from django.shortcuts import get_object_or_404
+        if mode not in ('view', 'edit', 'delete'):
+            raise Http404
+        if request.method not in (('GET',) if mode == 'view' else ('GET', 'POST')):
+            return HttpResponseNotAllowed(['GET'] if mode == 'view' else ['GET', 'POST'])
+        item = self.get_object(request, object_id)
+        if item is None:
+            raise Http404
+        if not self.has_view_or_change_permission(request, item) or (mode != 'view' and not request.user.is_superuser):
             raise PermissionDenied
-        fragment = render(request, 'item/stock_history.html', {
-            **context, 'inline_admin_formset': inline,
-        })
-        patch_vary_headers(fragment, ('HX-Request', 'Cookie'))
-        return fragment
+        record = get_object_or_404(StockMovement.all_objects.select_related('item', 'user', 'supplier', 'purpose'), pk=record_id, item=item)
+        partial = request.headers.get('HX-Request') == 'true'
+        cancel_url = reverse('admin:inventory_item_change', args=[item.pk]) + '#movements'
+        form = None
+        if mode != 'view':
+            if record.is_deleted:
+                return render(request, 'item/movement_conflict.html', {'title': 'Movement already deleted', 'cancel_url': cancel_url}, status=422 if partial else 409)
+            form = (DeletionForm(initial={'revision': record.revision}) if mode == 'delete'
+                    else CorrectionForm(instance=record, auto_id='id_correction_%s'))
+            if request.method == 'POST':
+                try:
+                    record, form, saved = correct_movement(request, item, record_id, mode)
+                except ValidationError as error:
+                    form = DeletionForm(request.POST) if mode == 'delete' else CorrectionForm(request.POST, instance=record, auto_id='id_correction_%s')
+                    form.is_valid()
+                    form.add_error(None, error)
+                    saved = False
+                if saved:
+                    if partial:
+                        response = render(request, 'item/stock_action_success.html', {'card': self.stock_card(item)})
+                        response['HX-Trigger-After-Swap'] = json.dumps({
+                            'ui-modal-saved': {'modalId': 'ui-modal'}, 'ui-stock-updated': {},
+                            'ui-toast': {'title': 'Movement deleted' if mode == 'delete' else 'Movement saved',
+                                         'message': 'Current stock and change history have been updated.'},
+                        })
+                        patch_vary_headers(response, ('HX-Request', 'Cookie'))
+                        return response
+                    messages.success(request, 'Movement deleted.' if mode == 'delete' else 'Movement saved.')
+                    return redirect(cancel_url)
+        events = audit_context(record)
+        before_stock = item.current_quantity
+        delta = -record.signed_units if mode == 'delete' else 0
+        context = {
+            **self.admin_site.each_context(request), 'title': 'Deleted movement' if record.is_deleted else ('Correct movement' if mode == 'edit' else 'Delete movement?' if mode == 'delete' else 'Movement details'),
+            'item': item, 'record': record, 'mode': mode, 'partial': partial, 'form': form,
+            'values': snapshot_values(record.audit_snapshot()), 'events': events,
+            'can_correct': request.user.is_superuser and not record.is_deleted,
+            'edit_url': reverse('admin:inventory_item_movement', args=[item.pk, record.pk, 'edit']),
+            'delete_url': reverse('admin:inventory_item_movement', args=[item.pk, record.pk, 'delete']),
+            'action_url': request.get_full_path(), 'cancel_url': cancel_url,
+            'audit_tabs': [{'key': 'details', 'label': 'Details', 'panel_id': 'movement-details-panel'},
+                           {'key': 'changes', 'label': f'Change history ({len(events)})', 'panel_id': 'movement-changes-panel'}],
+            'stock_before': stock_text(before_stock, item), 'stock_after': stock_text(before_stock + delta, item),
+            'correction_config': {'total': before_stock, 'oldSigned': record.signed_units,
+                                  'packSize': record.pack_quantity if record.is_packed else 1,
+                                  'packUnit': item.pack_uom or '', 'itemPackSize': item.pack_quantity,
+                                  'individualUnit': item.individual_uom, 'individualPlural': p.plural(item.individual_uom),
+                                  'packPlural': p.plural(item.pack_uom) if item.pack_uom else ''},
+        }
+        response = render(request, 'item/movement_editor.html' if partial else 'item/movement_page.html', context,
+                          status=422 if partial and request.method == 'POST' else 200)
+        patch_vary_headers(response, ('HX-Request', 'Cookie'))
+        return response
 
     def suppliers_view(self, request, object_id):
         item = self.get_object(request, object_id)
@@ -590,12 +647,9 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
                                         raise ValidationError('Converted price is too large.')
                                 # Existing model methods retain all stock validation.
                                 if action == 'Deposit':
-                                    movement = item.deposit(quantity, request.user, packed, data.get('supplier'), data.get('remarks'), data['purpose'], price)
+                                    movement = item.deposit(quantity, request.user, packed, data.get('supplier'), data.get('remarks'), data['purpose'], price, timestamp=data.get('timestamp'))
                                 else:
-                                    movement = item.withdraw(quantity, request.user, packed, data.get('remarks'), data['purpose'])
-                                if data.get('timestamp'):
-                                    movement.timestamp = data['timestamp']
-                                    movement.save(update_fields=['timestamp'])
+                                    movement = item.withdraw(quantity, request.user, packed, data.get('remarks'), data['purpose'], timestamp=data.get('timestamp'))
                     except ValidationError as error:
                         form.add_error(None, error)
                     else:

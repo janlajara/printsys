@@ -47,7 +47,7 @@ def build_report(filters):
                   default=Value(0), output_field=BigIntegerField())
 
     def total(expression, condition):
-        return Coalesce(Sum(expression, filter=condition, output_field=BigIntegerField()),
+        return Coalesce(Sum(expression, filter=condition & Q(movements__is_deleted=False), output_field=BigIntegerField()),
                         Value(0), output_field=BigIntegerField())
 
     items = Item.objects.select_related('category').annotate(
@@ -55,7 +55,7 @@ def build_report(filters):
         incoming=total(normalized, period & Q(movements__movement_type='DEPOSIT')),
         outgoing=total(normalized, period & Q(movements__movement_type='WITHDRAW')),
         available=total(signed, Q(movements__timestamp__lte=generated)),
-        transactions=Count('movements', filter=period),
+        transactions=Count('movements', filter=period & Q(movements__is_deleted=False)),
     ).order_by(F('category__name').asc(nulls_last=True), 'name', 'pk')
     register, balances = [], []
     counts = defaultdict(int)

@@ -1,0 +1,4 @@
+<div id="{{ card.stack_id }}" class="ui-data-card-stack"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+    {% include 'components/forms/data_card.html' with card=card oob=False %}
+    {% for related_card in card.related_cards %}{% include 'components/forms/data_card.html' with card=related_card oob=False %}{% endfor %}
+</div>

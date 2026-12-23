@@ -1,1 +1,1 @@
-{% include 'components/forms/data_card.html' with card=card oob=True %}
+{% if card.stack_id %}{% include 'components/forms/data_card_stack.html' with card=card oob=True %}{% else %}{% include 'components/forms/data_card.html' with card=card oob=True %}{% endif %}

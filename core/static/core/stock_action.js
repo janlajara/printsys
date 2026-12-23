@@ -18,6 +18,15 @@
         const after = config.total + (config.action === 'Deposit' ? total : -total);
         form.querySelector('[data-stock-after]').textContent = after < 0 ? 'Exceeds current stock' : breakdown(after);
         if (!fields.unit_price) return;
+        const individualOnly = units > 0 && packs === 0;
+        const packOption = [...fields.price_unit.options].find(option => option.value === 'pack');
+        if (packOption) packOption.disabled = individualOnly;
+        if (individualOnly && fields.price_unit.value === 'pack') {
+            if (fields.unit_price.value !== '') {
+                fields.unit_price.value = Number((Number(fields.unit_price.value) / size).toFixed(10));
+            }
+            fields.price_unit.value = 'individual';
+        }
         const value = fields.unit_price.value;
         const price = Number(value);
         const valid = value !== '' && Number.isFinite(price) && price >= 0;

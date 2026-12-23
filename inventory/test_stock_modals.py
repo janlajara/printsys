@@ -55,7 +55,7 @@ class StockModalTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.item.movements.get(is_packed=True).unit_price, Decimal('.617'))
         self.assertEqual(self.item.movements.get(is_packed=False).unit_price, Decimal('.001234'))
-        self.data.update(price_unit='pack', unit_price='1', individual_quantity=1, pack_quantity='')
+        self.data.update(price_unit='pack', unit_price='1', individual_quantity=1, pack_quantity=1)
         self.client.post(self.deposit, self.data, HTTP_HX_REQUEST='true')
         self.assertEqual(self.item.movements.order_by('-pk').first().unit_price, Decimal('.002'))
 
@@ -73,10 +73,10 @@ class StockModalTests(TestCase):
         self.assertEqual(self.item.current_quantity, 1050)
         self.assertContains(response, 'Quantity to withdraw exceeds current stock.', status_code=422)
         original = Item.deposit
-        def fail_second(item, quantity, *args):
+        def fail_second(item, quantity, *args, **kwargs):
             if quantity == 50:
                 raise ValidationError('Failed')
-            return original(item, quantity, *args)
+            return original(item, quantity, *args, **kwargs)
         with patch.object(Item, 'deposit', autospec=True, side_effect=fail_second):
             response = self.client.post(self.deposit, self.data, HTTP_HX_REQUEST='true')
         self.assertEqual(response.status_code, 422)
@@ -123,15 +123,13 @@ class StockModalTests(TestCase):
         self.assertNotContains(before, '<html')
         self.client.post(self.deposit, self.data, HTTP_HX_REQUEST='true')
         after = self.client.get(url, HTTP_HX_REQUEST='true')
-        formset = after.context['inline_admin_formset'].formset
-        self.assertEqual(formset.initial_form_count(), 2)
-        self.assertEqual({form.instance.pk for form in formset.forms}, set(self.item.movements.values_list('pk', flat=True)))
+        self.assertEqual(after.context['table']['page'].paginator.count, 2)
         response = self.client.post(self.withdraw, {'individual_quantity': 1, 'purpose': self.purpose.pk}, HTTP_HX_REQUEST='true')
         import json
         self.assertIn('ui-stock-updated', json.loads(response['HX-Trigger-After-Swap']))
         after = self.client.get(url, HTTP_HX_REQUEST='true')
-        self.assertEqual(after.context['inline_admin_formset'].formset.initial_form_count(), 3)
-        self.assertEqual(after.context['inline_admin_formset'].formset.forms[0].instance.movement_type, 'WITHDRAW')
+        self.assertEqual(after.context['table']['page'].paginator.count, 3)
+        self.assertIn('−1 sheet', str(after.context['table']['rows'][0][2]))
         invalid = self.client.post(self.withdraw, {'individual_quantity': 99999, 'purpose': self.purpose.pk}, HTTP_HX_REQUEST='true')
         self.assertNotIn('HX-Trigger-After-Swap', invalid)
 
@@ -142,3 +140,25 @@ class StockModalTests(TestCase):
         self.assertEqual(self.client.get(url.replace(str(self.item.pk)+'/stock-history', '999999/stock-history'), HTTP_HX_REQUEST='true').status_code, 404)
         self.client.logout()
         self.assertIn('HX-Redirect', self.client.get(url, HTTP_HX_REQUEST='true'))
+
+    def test_deposit_supplier_options_render_and_bound_selection_is_retained(self):
+        self.item.deposit(1,self.admin,supplier=self.supplier,purpose=self.purpose)
+        other=Supplier.objects.create(name='Another supplier')
+        for partial in (False,True):
+            response=self.client.get(self.deposit,HTTP_HX_REQUEST='true' if partial else 'false')
+            self.assertContains(response,f'value="{self.supplier.pk}">{self.supplier.name}</option>')
+            self.assertContains(response,f'value="{other.pk}">{other.name}</option>')
+        response=self.client.post(self.deposit,self.data|{'purpose':''},HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code,422)
+        self.assertContains(response,f'value="{self.supplier.pk}" selected>{self.supplier.name}</option>',status_code=422)
+
+    def test_individual_only_deposit_rejects_pack_price_basis(self):
+        data=self.data | {'pack_quantity':'','individual_quantity':50,'price_unit':'pack','unit_price':'250'}
+        response=self.client.post(self.deposit,data,HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code,422)
+        self.assertContains(response,'Choose the individual price unit',status_code=422)
+        self.assertFalse(self.item.movements.exists())
+        response=self.client.post(self.deposit,data|{'price_unit':'individual','unit_price':'.5'},HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(self.item.movements.get().unit_price,Decimal('.5'))
+        self.assertEqual(self.item.current_quantity,50)

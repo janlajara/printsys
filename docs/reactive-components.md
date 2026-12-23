@@ -212,16 +212,30 @@ button variants. Item uses `deposit` and `withdraw`, with Tailwind green/red the
 tokens, tinted backgrounds, and hover/focus/dark states. Narrow layouts wrap the
 actions beneath the title. Action URLs and permission filtering remain native.
 
-Item forms use the `stacked` field layout. On detail pages, the General section
+Item forms use the shared `two-column` field layout. Every field, including Name
+and Attributes, occupies one column. Attribute inputs stack within their column.
+Fields stack on narrow screens. On detail pages, the General section
 places the form beside a reusable `data_card.html` sidebar, with full packs and
 remaining individual units calculated using integer quotient/remainder from the
 existing stock balance. For example, 12,250 sheets at 500 per ream show 24 reams
-and 250 sheets. Exact packs retain an explicit zero remainder. Items without pack
++ 250 sheets in one combined display. Exact packs retain an explicit zero remainder. Items without pack
 configuration show individual units only. Validation errors keep the card tied to
 the saved unit configuration. Create pages show the form without a stock card.
 The sidebar stacks below the form on narrow screens; other models keep their
 existing layouts. `ui_sidebar_cards` maps a form-section key to a card with `id`,
-`title`, `stats` (label/value/unit), and optional `footer`.
+`title`, `stats` (label/value/unit), and optional `footer`. Cards also support
+`combined` statistics, equivalent-price `secondary` text, an `empty_message`, and
+`details` label/value rows with optional links. Supplying `stack_id` and
+`related_cards` renders `data_card_stack.html`, allowing one out-of-band swap to
+refresh the complete sidebar.
+
+The Item detail sidebar places Latest price below Current stock. It uses the most
+recent active, priced deposit by movement date and primary key, displaying its date
+and supplier (or “Not recorded”). Newer unpriced deposits are skipped; deleted
+movements are excluded. Packed prices are normalized using the movement's saved
+pack size, then shown per current pack and individual unit. Items without packs
+show the individual price only. No qualifying deposit displays “No price recorded”.
+Create pages omit both cards.
 
 ## Inventory navigation and Settings
 
@@ -312,7 +326,7 @@ and saves both quantities atomically. Prices retain the existing per-movement-un
 meaning (pack price for packed rows; individual price for individual rows), using
 Decimal and ten fractional digits in storage; reports continue to format currency
 at the display boundary. Date/time input is applied to both movement records.
-Successful HTMX responses replace only the stock card via out-of-band
+Successful HTMX responses replace the stock and latest-price card stack via out-of-band
 swaps and close the dialog after swapping; unsaved item form edits remain intact.
 Validation responses return 422 inside the open modal. Existing history inline edits
 are preserved rather than replacing the parent form after a stock operation.
@@ -333,12 +347,39 @@ five seconds, pause while hovered or keyboard-focused, and support manual dismis
 The region announces additions politely without moving keyboard focus. Styles include
 dark mode, a mobile inset, and reduced-motion support.
 
-Item Stock History is wrapped by `item/stock_history.html`. Successful modal stock
-operations emit `ui-stock-updated`, which fetches the protected GET-only history
-fragment and refreshes just the editable inline, including its management fields.
-The endpoint builds Django's normal permission-filtered formset; ordinary requests
-redirect to the Item's Stock History tab. A centered spinner overlays the history
-while it loads. `core/stock_history.js` carries dirty control values and deletion
-checks across the refresh by movement primary key and field name, so new rows can
-shift formset indexes without losing edits or attaching them to a different record.
-The Item form, active tab, stock-card refresh and success toast keep their normal behavior.
+Item Stock History uses the shared `data_table.html` and reactive region behavior,
+with fixed column widths, overlay spinner, search, movement/status filters, sorting,
+and pagination/page size. `stock_history_inline.html` keeps an empty, read-only
+Django formset for native form compatibility; movement corrections are saved separately.
+The leftmost ID links open movement details for both roles. Admins can open the
+correction modal from those details; non-admins have read-only access.
+The endpoints enforce active user/view access, superuser-only corrections/deletion,
+CSRF, item scoping, and allowed methods. Local modal tabs reuse the shared tabs without
+changing the Item page hash. Save/Delete buttons and success toasts use shared components.
+
+`StockMovement.objects` and reverse movement managers include active rows only;
+`all_objects` is reserved for the register and audit lookup. Dashboard joins explicitly
+filter `is_deleted=False`, so retained deletions do not affect current stock, supplier
+purchase totals, or reports. Correction/deletion transactions lock the Item and movement,
+reject stale revisions, require a reason, and reject negative resulting stock. The original
+author, recorded unit basis, and historical pack size cannot be changed through the form.
+Creation snapshots are recorded for new movements; pre-existing/imported rows are not
+given fabricated history. Their first correction records the complete original snapshot.
+
+`MovementAudit` captures actor identity/name, server time, full before/after snapshots,
+reason, and stock before/after. Related names and decimal prices are stored in snapshots
+so later supplier/purpose/user changes do not erase historical context. Audit events have
+no editing endpoints and existing events cannot be saved again. Soft deletion retains the
+movement and its events; the Deleted records filter opens its details and timeline.
+If an Item is removed through the existing native delete flow, audit snapshots remain
+even after the movement relationship is cleared. Past changes/deletions made before
+this feature cannot be reconstructed.
+
+Successful Deposit/Withdraw/correction/deletion responses refresh both data cards,
+register, and toast without replacing the parent Item form. Background register refreshes
+preserve the active tab; table navigation pushes filter/pagination state into the URL.
+`core/stock_history.js` previews a correction's stock impact, and the server recalculates
+and validates it while holding the Item lock. The main Item Save action cannot modify
+movement rows through crafted inline form fields.
+
+Individual-only deposits automatically use the individual price basis and disable the pack option. Any existing pack price is converted to its individual equivalent; entering packs re-enables the pack choice. Server validation also rejects a pack price basis when only individual units are deposited.

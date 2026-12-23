@@ -59,8 +59,7 @@ class ItemUserFormTests(TestCase):
         self.assertNotContains(response, 'Save and continue editing')
         self.assertNotContains(response, 'Save and add another')
         self.assertTemplateUsed(response, 'components/forms/admin_fieldset.html')
-        layout = 'ui-form-stacked' if response.context['opts'].model is Item else 'ui-form-two-column'
-        self.assertContains(response, layout)
+        self.assertContains(response, 'ui-form-two-column')
         self.assertContains(response, 'data-ui-tabs')
 
     def test_all_four_pages_use_shared_layout_and_single_save(self):
@@ -197,19 +196,18 @@ class ItemUserFormTests(TestCase):
         response = client.post(reverse('admin:auth_user_password_change', args=[self.user.pk]), {}, HTTP_HX_REQUEST='true')
         self.assertEqual(response.status_code, 403)
 
-    def test_existing_stock_history_remains_editable_and_saveable(self):
+    def test_stock_history_uses_readonly_shared_table_and_separate_corrections(self):
         movement = StockMovement.objects.create(item=self.item, quantity=2, movement_type=StockMovement.DEPOSIT,
                                                 is_packed=True, pack_quantity=500, unit_price=250)
         detail = self.client.get(self.item_url)
+        self.assertTemplateUsed(detail, 'components/reactive/data_table.html')
+        self.assertContains(detail, 'id="item-history-table"')
         data = self.inline_data(detail) | self.item_data()
-        inline = next(inline for inline in detail.context['inline_admin_formsets'] if inline.opts.model is StockMovement)
-        data[inline.formset.forms[0].add_prefix('quantity')] = 3
+        data['movements-0-quantity'] = 99
         response = self.client.post(self.item_url, data)
-        self.assertEqual(response.status_code, 302, response.context and (
-            response.context['adminform'].form.errors,
-            [inline.formset.errors for inline in response.context['inline_admin_formsets']]))
+        self.assertEqual(response.status_code, 302)
         movement.refresh_from_db()
-        self.assertEqual(movement.quantity, 3)
+        self.assertEqual(movement.quantity, 2)
 
     def test_item_suppliers_reuses_reactive_table_and_pack_prices(self):
         for number in range(12):

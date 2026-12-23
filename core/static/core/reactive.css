@@ -302,7 +302,62 @@
 .ui-modal .ui-stock-editor-actions { position: sticky; bottom: -1.25rem; background: white; padding: 1rem 0; border-top: 1px solid var(--color-base-200); z-index: 1; }
 .dark .ui-modal .ui-stock-editor-actions { background: var(--color-base-900); border-color: var(--color-base-700); }
 
-.ui-stock-history { position: relative; }
-.ui-stock-history-loading { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgb(255 255 255 / .65); pointer-events: none; }
-.ui-stock-history-loading.htmx-request { display: flex; opacity: 1; }
-.dark .ui-stock-history-loading { background: rgb(28 25 23 / .65); }
+
+/* Item movement register and immutable change history. */
+.ui-history-toolbar { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.ui-history-filters { display: flex; gap: .625rem; flex-wrap: wrap; align-items: center; }
+.ui-history-filters input[type='search'] { width: 15rem; }
+.ui-history-filters select { width: auto; }
+.ui-history-stock { display: flex; gap: 1.25rem; align-items: center; font-size: .75rem; color: var(--color-base-500); }
+.ui-history-stock > div + div { border-left: 1px solid var(--color-base-200); padding-left: 1.25rem; }
+.ui-history-stock strong { display: block; color: var(--color-font-important-light); font-size: .875rem; font-weight: 500; margin-top: .25rem; }
+.ui-stock-register .ui-table { min-width: 53rem; }
+.ui-history-actions { display: flex; gap: .25rem; }
+.ui-history-icon { display: inline-flex; align-items: center; justify-content: center; width: 1.875rem; height: 1.875rem; border-radius: .3rem; color: var(--color-base-500); }
+.ui-history-icon:hover { color: var(--color-primary-600); background: var(--color-base-50); }
+.ui-history-icon .material-symbols-outlined { font-size: 1.125rem; }
+.ui-history-icon:focus-visible { outline: 2px solid var(--color-primary-600); outline-offset: 2px; }
+.ui-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+.ui-history-quantity { font-weight: 500; }
+.ui-history-deposit { color: #15803d; }
+.ui-history-withdraw { color: #b91c1c; }
+.ui-history-deleted { text-decoration: line-through; color: var(--color-base-500); }
+.ui-history-deleted-label { display: block; font-size: .625rem; color: var(--color-base-500); }
+.ui-movement-context { margin-bottom: 1rem; }
+.ui-movement-details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+.ui-movement-details dt { font-size: .75rem; color: var(--color-base-500); margin-bottom: .375rem; }
+.ui-movement-details dd { font-size: .8125rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ui-deleted-notice, .ui-audit-reason { padding: .875rem; border: 1px solid var(--color-base-200); border-radius: .375rem; background: var(--color-base-50); margin: 1rem 0; font-size: .75rem; line-height: 1.7; overflow-wrap: anywhere; }
+.ui-audit-list { padding-top: 1.25rem; }
+.ui-audit-event { border-left: 2px solid var(--color-base-200); position: relative; padding: 0 0 1.5rem 1rem; }
+.ui-audit-event:before { content: ''; position: absolute; left: -.375rem; top: .3rem; width: .625rem; height: .625rem; border-radius: 50%; background: var(--color-primary-600); }
+.ui-audit-event header { display: flex; justify-content: space-between; gap: 1rem; font-size: .8125rem; margin-bottom: .75rem; }
+.ui-audit-event header p, .ui-audit-event time { font-size: .75rem; color: var(--color-base-500); }
+.ui-audit-diff { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .75rem; }
+.ui-audit-diff th, .ui-audit-diff td { border: 1px solid var(--color-base-200); text-align: left; padding: .5rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ui-audit-reason strong { display: block; font-weight: 500; }
+.ui-audit-reason dl > div { display: grid; grid-template-columns: 1fr 2fr; gap: .5rem; }
+.ui-audit-impact { font-size: .75rem; line-height: 1.7; }
+.dark .ui-history-stock strong { color: var(--color-font-important-dark); }
+.dark .ui-history-stock > div + div, .dark .ui-audit-event, .dark .ui-audit-diff th, .dark .ui-audit-diff td, .dark .ui-deleted-notice, .dark .ui-audit-reason { border-color: var(--color-base-700); }
+.dark .ui-history-deposit { color: #86efac; }
+.dark .ui-history-withdraw { color: #fca5a5; }
+.dark .ui-deleted-notice, .dark .ui-audit-reason, .dark .ui-history-icon:hover { background: var(--color-base-800); }
+@media (max-width: 600px) { .ui-movement-details { grid-template-columns: minmax(0,1fr); } .ui-audit-event header { flex-wrap: wrap; } }
+
+.ui-data-card-stack { display: grid; gap: 1.25rem; align-self: start; min-width: 0; }
+.ui-form-sidebar-layout .ui-data-card-combined { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
+.ui-data-card-combined .ui-data-card-stat { padding: 1.5rem 0; border: 0; }
+.ui-data-card-combined .ui-data-card-value { font-size: 1.875rem; white-space: nowrap; }
+.ui-data-card-combined .ui-data-card-value span { font-size: .875rem; }
+.ui-data-card-join { font-size: 1.125rem; color: var(--color-base-500); }
+.ui-data-card-secondary { margin-top: .5rem; color: var(--color-base-500); font-size: .8125rem; }
+.ui-data-card-details { margin: 0 1.25rem 1.25rem; padding-top: 1.125rem; border-top: 1px solid var(--color-base-200); display: grid; gap: 1.125rem; }
+.ui-data-card-details dt { color: var(--color-base-500); font-size: .75rem; margin-bottom: .375rem; }
+.ui-data-card-details dd { font-size: .8125rem; line-height: 1.6; overflow-wrap: anywhere; }
+.ui-data-card-empty { padding: 1.25rem; font-size: .875rem; color: var(--color-base-500); }
+.dark .ui-data-card-details { border-color: var(--color-base-700); }
+.dark .ui-data-card-join, .dark .ui-data-card-secondary, .dark .ui-data-card-details dt, .dark .ui-data-card-empty { color: var(--color-base-400); }
+@media (min-width: 560px) and (max-width: 900px) { .ui-data-card-stack { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; } }
+
+.ui-form-two-column .ui-field-attributes .ui-attributes { grid-template-columns: minmax(0, 1fr); }
