@@ -1,4 +1,4 @@
-<aside class="ui-data-card" id="{{ card.id }}" aria-labelledby="{{ card.id }}-heading">
+<aside{% if oob %} hx-swap-oob="outerHTML"{% endif %} class="ui-data-card" id="{{ card.id }}" aria-labelledby="{{ card.id }}-heading">
     <div class="ui-data-card-heading"><h2 id="{{ card.id }}-heading">{{ card.title }}</h2></div>
     <div class="ui-data-card-stats">
         {% for stat in card.stats %}

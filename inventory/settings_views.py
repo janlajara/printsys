@@ -4,7 +4,7 @@ import json
 from functools import wraps
 from urllib.parse import urlsplit
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models.functions import Lower
@@ -103,13 +103,16 @@ def get_settings(kind):
     return SETTINGS[kind]
 
 
-def saved_response(request, kind):
+def saved_response(request, kind, action='saved'):
+    noun = SETTINGS[kind][2]
+    notice = {'title': noun.capitalize() + ' ' + action, 'message': f'The {noun} was {action} successfully.'}
     if request.headers.get('HX-Request') == 'true':
         response = HttpResponse(status=204)
         response['HX-Trigger'] = json.dumps({'ui-modal-saved': {
             'modalId': 'ui-modal', 'tableId': f'settings-{kind}-table',
-        }})
+        }, 'ui-toast': notice})
         return response
+    messages.success(request, notice['message'])
     return redirect(state_url(request, 'inventory-settings') + f'#settings-{kind}')
 
 
@@ -151,7 +154,7 @@ def inventory_settings_delete(request, kind, pk):
         with transaction.atomic():
             admin.site._registry[model].log_deletions(request, [record])
             record.delete()
-        return saved_response(request, kind)
+        return saved_response(request, kind, 'deleted')
     count = record.items.count() if kind == 'categories' else record.movements.count()
     effect = (f'{count} linked item{"s" if count != 1 else ""} will retain stock and have no category.' if kind == 'categories'
               else f'{count} linked stock movement{"s" if count != 1 else ""} will be kept without this purpose.')

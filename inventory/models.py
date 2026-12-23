@@ -243,7 +243,7 @@ class Item(models.Model):
         if quantity <= 0:
             raise ValidationError("Deposit quantity must be positive.")
 
-        StockMovement.objects.create(
+        return StockMovement.objects.create(
             item=self,
             user=user,
             movement_type=StockMovement.DEPOSIT,
@@ -267,7 +267,7 @@ class Item(models.Model):
         if units_to_withdraw > self.current_quantity:
             raise ValidationError("Insufficient stock to withdraw.")
 
-        StockMovement.objects.create(
+        return StockMovement.objects.create(
             item=self,
             user=user,
             movement_type=StockMovement.WITHDRAW,
@@ -395,7 +395,7 @@ class StockMovement(models.Model):
         related_name='stock_movements',
         help_text="User who facilitated this stock movement."
     )
-    unit_price = models.DecimalField(decimal_places=2, max_digits=12, null=True, blank=True)
+    unit_price = models.DecimalField(decimal_places=10, max_digits=20, null=True, blank=True)
 
     class Meta:
         ordering = ['-timestamp']

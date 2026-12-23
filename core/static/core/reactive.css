@@ -271,3 +271,38 @@
     .ui-reactive[aria-busy='true'] [data-ui-results] { transition: none; }
     .ui-data-table-spinner { animation: none; }
 }
+
+/* Stock action editor uses the shared modal, fields and button variants. */
+.ui-modal[data-size='wide'] { width: min(40rem, calc(100% - 2rem)); }
+.ui-stock-page { max-width: 40rem; margin: 0 auto; }
+.ui-stock-item { font-weight: 500; margin-bottom: 1rem; }
+.ui-stock-balance { display: flex; justify-content: space-between; gap: 1rem; padding: .875rem; margin-bottom: 1.25rem; border: 1px solid var(--color-base-200); border-radius: .375rem; }
+.ui-stock-balance span, .ui-stock-totals span { color: var(--color-base-500); }
+.ui-stock-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.ui-stock-fields .ui-field { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.ui-stock-wide { grid-column: 1 / -1; }
+.ui-stock-fields textarea { min-height: 4rem; }
+.ui-stock-fields .datetime { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ui-stock-price { display: flex; align-items: center; gap: .5rem; }
+.ui-stock-price input { flex: 1; min-width: 0; }
+.ui-stock-price select { width: auto; max-width: 45%; }
+.ui-stock-totals { margin-top: 1.25rem; border-top: 1px solid var(--color-base-200); padding-top: 1rem; display: grid; gap: .5rem; }
+.ui-stock-totals > div { display: flex; justify-content: space-between; gap: 1rem; }
+.ui-stock-totals strong { font-weight: 500; text-align: right; }
+.dark .ui-stock-balance, .dark .ui-stock-totals { border-color: var(--color-base-700); }
+@media (max-width: 500px) {
+    .ui-stock-fields { grid-template-columns: minmax(0, 1fr); }
+    .ui-stock-balance { flex-wrap: wrap; }
+    .ui-stock-totals > div { flex-wrap: wrap; }
+}
+
+.ui-stock-datetime { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; }
+.ui-stock-datetime input { min-width: 0; width: 100%; }
+
+.ui-modal .ui-stock-editor-actions { position: sticky; bottom: -1.25rem; background: white; padding: 1rem 0; border-top: 1px solid var(--color-base-200); z-index: 1; }
+.dark .ui-modal .ui-stock-editor-actions { background: var(--color-base-900); border-color: var(--color-base-700); }
+
+.ui-stock-history { position: relative; }
+.ui-stock-history-loading { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgb(255 255 255 / .65); pointer-events: none; }
+.ui-stock-history-loading.htmx-request { display: flex; opacity: 1; }
+.dark .ui-stock-history-loading { background: rgb(28 25 23 / .65); }

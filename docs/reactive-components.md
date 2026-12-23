@@ -300,3 +300,45 @@ The Docker build also collects static assets for deployment.
 If template edits do not appear under Gunicorn, restart the local Django container
 with `docker compose -f docker-compose.dev.yml restart django` to clear its template
 cache.
+
+
+Item stock actions use the shared modal and `item/stock_action_editor.html`, with
+`data-modal-size="wide"` opting into a 40rem dialog. Links retain full-page fallbacks.
+`core/stock_action.js` previews full packs plus remaining units, equivalent prices,
+total deposit worth, and stock after the operation. Switching price basis converts
+the entered value. Blank prices remain unknown rather than becoming zero.
+The server validates the same inputs, serializes modal actions with an item row lock,
+and saves both quantities atomically. Prices retain the existing per-movement-unit
+meaning (pack price for packed rows; individual price for individual rows), using
+Decimal and ten fractional digits in storage; reports continue to format currency
+at the display boundary. Date/time input is applied to both movement records.
+Successful HTMX responses replace only the stock card via out-of-band
+swaps and close the dialog after swapping; unsaved item form edits remain intact.
+Validation responses return 422 inside the open modal. Existing history inline edits
+are preserved rather than replacing the parent form after a stock operation.
+
+
+Success notifications use `components/notifications/toasts.html` and
+`core/toasts.js` / `core/toasts.css`, loaded once by the admin base template.
+Django success messages are consumed once as hidden, escaped plain-text seeds;
+other message levels retain their existing inline display. This covers standard
+model create/update/delete and bulk admin successes without changing redirects.
+Reactive stock and Inventory settings successes emit `ui-toast` with `title` and
+`message` alongside their existing close/refresh events. The stock action no longer
+inserts an inline success notice. No success toast is emitted for validation failures.
+To reuse, dispatch `ui-toast` with `{title, message}` or return that payload in an
+HTMX trigger header. Strings are inserted with `textContent`, never as HTML.
+Toasts appear at the upper right, stack newest first (up to three), dismiss after
+five seconds, pause while hovered or keyboard-focused, and support manual dismissal.
+The region announces additions politely without moving keyboard focus. Styles include
+dark mode, a mobile inset, and reduced-motion support.
+
+Item Stock History is wrapped by `item/stock_history.html`. Successful modal stock
+operations emit `ui-stock-updated`, which fetches the protected GET-only history
+fragment and refreshes just the editable inline, including its management fields.
+The endpoint builds Django's normal permission-filtered formset; ordinary requests
+redirect to the Item's Stock History tab. A centered spinner overlays the history
+while it loads. `core/stock_history.js` carries dirty control values and deletion
+checks across the refresh by movement primary key and field name, so new rows can
+shift formset indexes without losing edits or attaching them to a different record.
+The Item form, active tab, stock-card refresh and success toast keep their normal behavior.

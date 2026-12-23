@@ -11,6 +11,7 @@
 {% block form_before %}
     {{ block.super }}
     {% if ui_category_attributes %}{{ ui_category_attributes|json_script:'item-category-attributes' }}{% endif %}
+    {% if ui_stock_modal %}{% include 'components/reactive/modal.html' %}{% endif %}
     {% if ui_password_modal %}{% include 'components/reactive/modal.html' %}{% endif %}
 {% endblock %}
 

@@ -18,6 +18,7 @@
         if (!modal.open) {
             modal.querySelector('[data-ui-modal-body]').replaceChildren();
             modal.querySelector('[data-ui-modal-title]').textContent = 'Details';
+            delete modal.dataset.size;
             modal.showModal();
         }
     });
@@ -31,7 +32,10 @@
         const modal = modalFor(event);
         if (!modal?.open) return;
         const content = modal.querySelector('[data-modal-title]');
-        if (content) modal.querySelector('[data-ui-modal-title]').textContent = content.dataset.modalTitle;
+        if (content) {
+            modal.querySelector('[data-ui-modal-title]').textContent = content.dataset.modalTitle;
+            modal.dataset.size = content.dataset.modalSize || '';
+        }
         modal.querySelector('[data-ui-modal-body] input:not([type="hidden"]), [data-ui-modal-body] textarea, [data-ui-modal-body] select')?.focus();
     });
     document.addEventListener('htmx:afterRequest', event => {

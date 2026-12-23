@@ -12,6 +12,7 @@ let focused = 0;
 let aborted = 0;
 const body = { replaceChildren: () => { cleared += 1; }, closest: () => modal };
 const modal = {
+    dataset: {},
     open: false, attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     matches: selector => selector === '[data-ui-modal]',

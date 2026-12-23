@@ -4,9 +4,12 @@
 {% block extrastyle %}
     {{ block.super }}
     <link href="{% static 'core/admin.css' %}" rel="stylesheet">
+    <link href="{% static 'core/toasts.css' %}" rel="stylesheet">
+    <script src="{% static 'core/toasts.js' %}" defer></script>
 {% endblock %}
 
 {% block base %}
+    {% include 'components/notifications/toasts.html' %}
     <div id="page" class="flex max-w-full min-h-screen {% element_classes 'page' %}">
         {% if not is_popup and is_nav_sidebar_enabled %}
             {% block nav-sidebar %}
@@ -20,7 +23,7 @@
             {% block messages %}
                 <div class="px-4">
                     <div class="{% if not cl.model_admin.list_fullwidth %}container{% endif %} mx-auto">
-                        {% include 'unfold/helpers/messages.html' %}
+                        {% include 'components/notifications/messages.html' %}
                     </div>
                 </div>
             {% endblock %}

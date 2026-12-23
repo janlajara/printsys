@@ -1,0 +1,9 @@
+<div id="item-stock-history" data-stock-history class="ui-stock-history"
+     hx-get="{% url 'admin:inventory_item_stock_history' original.pk %}"
+     hx-trigger="ui-stock-updated from:body" hx-target="this" hx-swap="outerHTML"
+     hx-sync="this:replace" hx-push-url="false" hx-indicator="#item-stock-history-loading">
+    {% include 'admin/edit_inline/tabular.html' %}
+    <div id="item-stock-history-loading" class="ui-stock-history-loading htmx-indicator" role="status" aria-label="Updating stock history">
+        {% include 'components/reactive/spinner.html' %}
+    </div>
+</div>
