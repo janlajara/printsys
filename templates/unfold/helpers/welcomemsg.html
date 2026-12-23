@@ -19,7 +19,7 @@
 
     {% include "unfold/helpers/header_back_button.html" %}
 
-    <{% if change and original %}nav aria-label="Breadcrumb"{% else %}h1{% endif %} class="overflow-hidden leading-5 text-ellipsis text-font-important-light whitespace-nowrap xl:text-base dark:text-font-important-dark">
+    <{% if ui_breadcrumbs or change and original %}nav aria-label="Breadcrumb"{% else %}h1{% endif %} class="overflow-hidden leading-5 text-ellipsis text-font-important-light whitespace-nowrap xl:text-base dark:text-font-important-dark">
         {% custom_header_title %}
 
         {% if cl and not reactive_table and cl.full_result_count != cl.result_count and cl.paginator|class_name != "InfinitePaginator" %}
@@ -27,5 +27,5 @@
                 {% blocktranslate count counter=cl.result_count %}{{ counter }} result{% plural %}{{ counter }} results{% endblocktranslate %} (<a href="?{% if cl.is_popup %}_popup=1{% endif %}">{% if cl.show_full_result_count %}{% blocktranslate with full_result_count=cl.full_result_count %}{{ full_result_count }} total{% endblocktranslate %}{% else %}{% translate "Show all" %}{% endif %}</a>)
             </span>
         {% endif %}
-    </{% if change and original %}nav{% else %}h1{% endif %}>
+    </{% if ui_breadcrumbs or change and original %}nav{% else %}h1{% endif %}>
 </div>

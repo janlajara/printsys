@@ -6,23 +6,32 @@
     {{ block.super }}
     {% include 'components/reactive/assets.html' %}
     <script src="{% static 'core/modal.js' %}"></script>
+    <script src="{% static 'core/tabs.js' %}"></script>
 {% endblock %}
 {% block content %}
 {% component 'unfold/components/container.html' %}
-    <section id="settings-categories" class="ui-settings-section" aria-labelledby="categories-heading">
-        <div class="ui-panel-heading"><div><h2 id="categories-heading">Item Categories</h2><p class="ui-muted">Organize items in your inventory.</p></div>
+    <h1 class="ui-record-title">Inventory settings</h1>
+    <div x-data="{ activeTab: 'settings-categories' }">
+    <div class="ui-tab-toolbar">
+        {% include 'components/navigation/tabs.html' with tabs=settings_tabs tab_id='inventory-settings' tab_label='Inventory settings' %}
+    </div>
+    <div class="ui-settings-layout"><div class="ui-settings-column">
+    <section id="settings-categories" class="ui-settings-section" role="tabpanel" aria-labelledby="inventory-settings-settings-categories-tab" x-show="activeTab === 'settings-categories'" x-cloak>
+        <div class="ui-panel-heading"><div><p class="ui-muted">Organize items in your inventory.</p></div>
             <a class="ui-button ui-button-primary" href="{{ add_category_url }}" data-ui-state-link
                hx-get="{{ add_category_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
         </div>
         {% include 'components/reactive/table_region.html' with table=categories_table %}
     </section>
-    <section id="settings-purposes" class="ui-settings-section" aria-labelledby="purposes-heading">
-        <div class="ui-panel-heading"><div><h2 id="purposes-heading">Stock Action Purpose</h2><p class="ui-muted">Define reasons for deposits and withdrawals.</p></div>
+    <section id="settings-purposes" class="ui-settings-section" role="tabpanel" aria-labelledby="inventory-settings-settings-purposes-tab" x-show="activeTab === 'settings-purposes'" x-cloak>
+        <div class="ui-panel-heading"><div><p class="ui-muted">Define reasons for deposits and withdrawals.</p></div>
             <a class="ui-button ui-button-primary" href="{{ add_purpose_url }}" data-ui-state-link
                hx-get="{{ add_purpose_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
         </div>
         {% include 'components/reactive/table_region.html' with table=purposes_table %}
     </section>
+    </div></div>
+    </div>
     {% include 'components/reactive/modal.html' %}
 {% endcomponent %}
 {% endblock %}

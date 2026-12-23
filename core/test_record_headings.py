@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 from django.utils.html import escape, format_html
+from django.utils.text import capfirst
 
 from core.models import Role
 from inventory.models import Item, ItemCategory, StockMovementPurpose, Supplier
@@ -53,6 +54,45 @@ class ModelDetailHeadingTests(TestCase):
                 self.assertIn(reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist'), breadcrumb)
                 self.assertNotIn(escape(str(record)), breadcrumb)
                 self.assertContains(response, 'core/admin.css')
+                header = html.split('class="ui-record-header"', 1)[1].split('id="content-main"', 1)[0]
+                save = f'form="{record._meta.model_name}_form" name="_continue" class="ui-button ui-button-primary">Save</button>'
+                self.assertIn(save, header)
+                self.assertEqual(html.count(save), 1)
+                self.assertNotIn('Save and continue editing', html)
+                self.assertNotIn('Save and add another', html)
+                footer = html.split('id="content-main"', 1)[1]
+                self.assertNotIn('>Save</button>', footer)
+                if admin.site._registry[type(record)].has_delete_permission(response.wsgi_request, record):
+                    self.assertIn(reverse(f'admin:{opts.app_label}_{opts.model_name}_delete', args=[record.pk]), footer)
+
+
+    def test_all_model_lists_share_title_and_one_add_link_outside_navigation(self):
+        for record in self.records:
+            opts = record._meta
+            with self.subTest(model=opts.label):
+                response = self.client.get(reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist'))
+                self.assertEqual(response.status_code, 200)
+                title = format_html('<h1 id="model-list-title" class="ui-record-title">{}</h1>', capfirst(opts.verbose_name_plural))
+                self.assertContains(response, title, html=True)
+                html = response.content.decode()
+                nav = html.split('id="header-inner"', 1)[1].split('id="content"', 1)[0]
+                self.assertNotIn('addlink', nav)
+                heading = html.split('id="model-list-title"', 1)[1].split('id="content-main"', 1)[0]
+                if response.context['has_add_permission']:
+                    self.assertIn('>Add</a>', heading)
+                    self.assertEqual(html.count('ui-button ui-button-primary addlink'), 1)
+                else:
+                    self.assertNotIn('addlink', html)
+
+    def test_readonly_list_and_reactive_results_do_not_add_duplicate_actions(self):
+        self.client.force_login(self.viewer)
+        response = self.client.get(reverse('admin:inventory_supplier_changelist'))
+        self.assertContains(response, 'id="model-list-title"')
+        self.assertNotContains(response, 'addlink')
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('admin:inventory_item_changelist'), {'q': 'Title'}, HTTP_HX_REQUEST='true')
+        self.assertNotContains(response, 'id="model-list-title"')
+        self.assertNotContains(response, 'addlink')
 
     def test_readonly_detail_title_is_escaped(self):
         self.supplier.name = '<script>alert("title")</script> & supplier'

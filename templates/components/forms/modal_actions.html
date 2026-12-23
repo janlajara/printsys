@@ -1,0 +1,5 @@
+<div class="ui-actions ui-modal-actions ui-editor-actions">
+    {% if delete_url %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}"{% if partial %} hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
+    <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a>
+    <button type="submit" class="ui-button ui-button-{{ submit_variant|default:'primary' }}" hx-disabled-elt="this">{{ submit_label|default:'Save' }}</button>
+</div>

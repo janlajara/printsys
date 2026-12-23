@@ -31,7 +31,7 @@
             <div class="@container px-4 pb-4 grow">
                 <div id="content" class="{% if not cl.model_admin.list_fullwidth %}container{% endif %} mx-auto {% block coltype %}colM{% endblock %}">
                     {% block record_heading %}
-                        {% include 'components/forms/record_heading.html' %}
+                        {% if cl %}{% include 'components/forms/list_heading.html' %}{% else %}{% include 'components/forms/record_heading.html' %}{% endif %}
                     {% endblock %}
 
                     {% if cl %}

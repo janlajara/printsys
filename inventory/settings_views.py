@@ -12,6 +12,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.cache import patch_vary_headers
+from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.ui import modal_link, paginated_table, reactive_admin_view
@@ -54,7 +55,12 @@ def settings_table(request, kind):
         edit_url = state_url(request, 'inventory-settings-edit', kind=kind, pk=record.pk)
         cells = [modal_link(edit_url, record.name), record.description or '—']
         if kind == 'purposes':
-            cells.append('Yes' if record.is_active else 'No')
+            label = 'Active' if record.is_active else 'Inactive'
+            cells.append(format_html(
+                '<span class="material-symbols-outlined ui-status-icon ui-status-{}" role="img" aria-label="{}" title="{}">{}</span>',
+                'active' if record.is_active else 'inactive', label, label,
+                'check' if record.is_active else 'close',
+            ))
         return cells
 
     table = paginated_table(
@@ -74,6 +80,11 @@ def settings_table(request, kind):
 def inventory_settings(request):
     context = {
         **admin.site.each_context(request), 'title': 'Inventory settings',
+        'ui_breadcrumbs': [{'title': 'Inventory'}, {'title': 'Settings'}],
+        'settings_tabs': [
+            {'key': 'settings-categories', 'label': 'Item Categories', 'panel_id': 'settings-categories'},
+            {'key': 'settings-purposes', 'label': 'Stock Action Purpose', 'panel_id': 'settings-purposes'},
+        ],
         'categories_table': settings_table(request, 'categories'),
         'purposes_table': settings_table(request, 'purposes'),
         'add_category_url': state_url(request, 'inventory-settings-add', kind='categories'),

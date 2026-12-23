@@ -6,7 +6,7 @@
         <p class="ui-stock-item">{{ object }}</p>
         <div class="ui-stock-balance"><span>Current stock</span><strong>{{ object.current_stock_display }}</strong></div>
         {% if form.non_field_errors %}<div class="ui-field-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-        <div class="ui-stock-fields">
+        <div class="ui-editor-fields ui-stock-fields">
             {% for field in form %}
                 {% if field.name != 'current_quantity' and field.name != 'price_unit' %}
                 <div class="ui-field{% if field.name == 'timestamp' or field.name == 'purpose' or field.name == 'remarks' %} ui-stock-wide{% endif %}">
@@ -32,9 +32,6 @@
             {% if action == 'Deposit' %}<div><span>Total deposit worth</span><strong data-stock-worth>—</strong></div>{% endif %}
             <div><span>Stock after {{ action|lower }}</span><strong data-stock-after>—</strong></div>
         </div>
-        <div class="ui-actions ui-modal-actions ui-stock-editor-actions">
-            <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a>
-            <button type="submit" class="ui-button ui-button-{{ action|lower }}" hx-disabled-elt="this">{{ action }}</button>
-        </div>
+        {% include 'components/forms/modal_actions.html' with submit_label=action submit_variant=action|lower %}
     </form>
 </section>

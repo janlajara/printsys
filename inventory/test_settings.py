@@ -37,6 +37,12 @@ class InventorySettingsTests(TestCase):
         self.assertContains(response, 'Stock Action Purpose')
         self.assertContains(response, 'data-ui-modal aria-labelledby=', count=1)
         self.assertContains(response, 'core/modal.js')
+        self.assertContains(response, 'core/tabs.js')
+        self.assertTemplateUsed(response, 'components/navigation/tabs.html')
+        for kind in ('categories', 'purposes'):
+            self.assertContains(response, f'href="#settings-{kind}"')
+            self.assertContains(response, f'aria-controls="settings-{kind}"')
+            self.assertContains(response, f'aria-labelledby="inventory-settings-settings-{kind}-tab"')
         self.assertContains(response, 'id="settings-categories-table"')
         self.assertContains(response, 'id="settings-purposes-table"')
         self.assertContains(response, 'ui-modal-saved[detail.tableId')

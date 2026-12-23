@@ -9,13 +9,29 @@
     overflow-wrap: anywhere;
 }
 .dark .ui-record-title { color: var(--color-font-important-dark, var(--color-base-100)); }
-.ui-record-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.25rem; }
-.ui-record-header > .ui-record-title { flex: 1; min-width: 0; margin: 0; }
-.ui-record-header > .ui-actions { flex-shrink: 0; flex-wrap: nowrap; margin: 0; }
+.ui-record-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.25rem; }
+.ui-record-identity { display: flex; align-items: center; flex-wrap: wrap; flex: 1; min-width: 0; gap: 1.25rem; }
+.ui-record-identity > .ui-record-title { min-width: 0; margin: 0; }
+.ui-record-identity > .ui-actions { flex-shrink: 0; margin: 0; }
+.ui-record-save, .ui-record-add { flex-shrink: 0; margin-left: auto; }
+.ui-record-save .ui-button, .ui-record-add .ui-button { min-width: 4.75rem; }
 @media (max-width: 760px) {
-    .ui-record-header { flex-direction: column; align-items: flex-start; gap: .875rem; }
-    .ui-record-header > .ui-actions { align-self: flex-end; }
+    .ui-record-header { gap: 1rem; }
+    .ui-record-identity { gap: .75rem; }
 }
 @media (max-width: 640px) {
     .ui-record-title { font-size: 1.375rem; }
 }
+
+/* Shared buttons are available to every model detail page. */
+.ui-button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.125rem; padding: .375rem .75rem; border: 1px solid var(--color-base-200); border-radius: var(--border-radius, .375rem); font-weight: 500; cursor: pointer; background: transparent; color: inherit; white-space: nowrap; }
+.ui-button:hover { background: var(--color-base-50); }
+.ui-button-primary, .ui-button-primary:hover { background: var(--color-primary-600); border-color: var(--color-primary-600); color: white; }
+.ui-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.ui-delete-action { margin-right: auto; }
+.ui-button-danger { color: var(--color-red-600); border-color: var(--color-red-400); }
+.ui-button:focus-visible { outline: 2px solid var(--color-primary-600); outline-offset: 2px; }
+.dark .ui-button { border-color: var(--color-base-700); }
+.dark .ui-button:hover { background: var(--color-base-800); }
+.dark .ui-button-primary, .dark .ui-button-primary:hover { background: var(--color-primary-600); border-color: var(--color-primary-600); }
+.dark .ui-button-danger { color: var(--color-red-400); }

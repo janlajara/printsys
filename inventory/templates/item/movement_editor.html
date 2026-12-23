@@ -31,12 +31,12 @@
         {% if form.non_field_errors %}<div class="ui-field-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         {% for hidden in form.hidden_fields %}{{ hidden }}{% if hidden.errors %}<div class="ui-field-error">{{ hidden.errors }}</div>{% endif %}{% endfor %}
         {% if mode == 'delete' %}<div class="ui-deleted-notice">Deleting this movement changes current stock from <strong>{{ stock_before }}</strong> to <strong>{{ stock_after }}</strong>. The original values and change history will remain available; this movement will be excluded from stock.</div>{% endif %}
-        <div class="ui-stock-fields">
+        <div class="ui-editor-fields ui-stock-fields">
             {% for field in form.visible_fields %}<div class="ui-field{% if field.name == 'timestamp' or field.name == 'remarks' or field.name == 'reason' %} ui-stock-wide{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% if field.name == 'quantity' %}<span class="ui-form-help">{% if record.is_packed %}{{ item.pack_uom }} · Original pack size: {{ record.pack_quantity }} {{ item.individual_uom }}{% else %}{{ item.individual_uom }}{% endif %}</span>{% endif %}{% if field.name == 'unit_price' %}<span class="ui-form-help">Price per {% if record.is_packed %}{{ item.pack_uom }}{% else %}{{ item.individual_uom }}{% endif %}</span>{% endif %}{% if field.errors %}<div class="ui-field-error" role="alert">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
             {% if mode == 'edit' %}<div class="ui-field"><span class="ui-form-help">Recorded by</span><span>{{ record.user.get_full_name|default:record.user|default:'—' }}</span></div>{% endif %}
         </div>
         {% if mode == 'edit' %}{{ correction_config|json_script:'movement-correction-config' }}<div class="ui-stock-totals"><div><span>Stock after correction</span><strong data-correction-stock>{{ stock_before }}</strong></div></div>{% endif %}
-        <div class="ui-actions ui-modal-actions ui-stock-editor-actions">
+        <div class="ui-actions ui-modal-actions ui-editor-actions">
             {% if mode == 'edit' %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}" {% if partial %}hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
             <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a><button class="ui-button {% if mode == 'delete' %}ui-button-danger{% else %}ui-button-primary{% endif %}" type="submit" hx-disabled-elt="this">{% if mode == 'delete' %}Delete{% else %}Save{% endif %}</button>
         </div>

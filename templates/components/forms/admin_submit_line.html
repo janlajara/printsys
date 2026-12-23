@@ -1,5 +1,5 @@
 {% load i18n admin_urls %}
-<div class="container mx-auto ui-actions"{% if not is_popup %} id="submit-row"{% endif %}>
+<div class="container mx-auto ui-actions"{% if not is_popup and not omit_submit_row_id %} id="submit-row"{% endif %}>
     {% if show_delete_link and original %}
         {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
         <a class="ui-button ui-button-danger ui-delete-action" href="{% add_preserved_filters delete_url %}">{% translate 'Delete' %} {{ opts.verbose_name }}</a>
@@ -14,6 +14,7 @@
             {% if action.icon %}<span class="material-symbols-outlined" aria-hidden="true">{{ action.icon }}</span>{% endif %}{{ action.description }}
         </button>
     {% endfor %}
+    {% if not change or is_popup %}
     {% if show_save_as_new %}
         <button type="submit" form="{{ opts.model_name }}_form" name="_saveasnew" class="ui-button">{% translate 'Save as new' %}</button>
     {% endif %}
@@ -25,5 +26,6 @@
     {% endif %}
     {% if show_save %}
         <button type="submit" form="{{ opts.model_name }}_form" name="{% if ui_save_continues %}_continue{% else %}_save{% endif %}" class="ui-button ui-button-primary">{% translate 'Save' %}</button>
+    {% endif %}
     {% endif %}
 </div>

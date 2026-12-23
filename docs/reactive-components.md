@@ -383,3 +383,29 @@ and validates it while holding the Item lock. The main Item Save action cannot m
 movement rows through crafted inline form fields.
 
 Individual-only deposits automatically use the individual price basis and disable the pack option. Any existing pack price is converted to its individual equivalent; entering packs re-enables the pack choice. Server validation also rejects a pack price basis when only individual units are deposited.
+
+Model detail pages share a title row with Save at the far right. The title and
+Item Deposit/Withdraw actions stay grouped on the left and wrap on narrow screens.
+`detail_save` uses Django's native submit-row permission and visibility rules; its
+external button targets the model form and saves with `_continue` when viewing is
+permitted. The bottom submit row retains Delete and custom actions, with Save
+variants omitted on detail pages. Create pages and popup saves retain their existing
+placement. Read-only detail pages have no Save button.
+
+All model lists use `list_heading.html` and the same `ui-record-title` and header
+layout as details. The plural model name appears above the list, with a single
+“Add” link at the right when native add permission permits it. The link preserves
+list filters, popup selection, and `to_field` parameters using Django's admin tag.
+The global change-list wrapper removes Add from the top navigation. Reactive list
+responses replace only results, keeping this title/action row in place.
+
+Inventory Settings uses the shared tab component in a full-width navigation row.
+Each tab displays its table in the left two-thirds of the available content width,
+leaving the right third open; tables use full width below 1000px. Tab keys match
+the existing `settings-categories` and `settings-purposes` fragments, so deep links
+and table navigation retain the selected section.
+Both tables keep their independent reactive pagination and sorting. Settings and
+Deposit/Withdraw share `modal_actions.html`, `ui-editor-fields` for field spacing,
+and `ui-editor-actions` for the divided, sticky modal footer. The existing shared
+modal shell retains its centered layout, loading overlay, and focus behavior.
+Stock editors still opt into the wider modal; Settings uses the standard width.
