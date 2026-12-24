@@ -1,3 +1,12 @@
+/* One content gutter for the navigation, page body, messages, and footer. */
+#main { --ui-page-gutter: 2rem; }
+.ui-page-gutter { padding-inline: var(--ui-page-gutter); }
+.ui-page-container { width: 100%; min-width: 0; margin-inline: auto; }
+.ui-page-footer .container { width: 100%; max-width: none; }
+.ui-page-footer > #submit-row > div { padding-inline: 0; }
+@media (max-width: 1023px) { #main { --ui-page-gutter: 1.5rem; } }
+@media (max-width: 640px) { #main { --ui-page-gutter: 1rem; } }
+
 /* Shared admin layout styles, including models without reactive UI assets. */
 .ui-record-title {
     margin: 0 0 1.25rem;

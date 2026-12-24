@@ -4,6 +4,10 @@
             {% include 'components/navigation/tabs.html' with tabs=request.ui_detail_tabs tab_id='detail' tab_label='Record details' force_first_tab=request.ui_force_general error_tab=request.ui_error_tab %}
             {% if not request.ui_title_actions %}{% include 'components/forms/detail_actions.html' %}{% endif %}
         </div>
+    {% elif request.ui_navigation_tabs %}
+        <div class="ui-tab-toolbar">
+            {% include 'components/navigation/tabs.html' with tabs=request.ui_navigation_tabs navigation_tabs=True tab_label='User management' %}
+        </div>
     {% elif tabs_list or inlines_list or actions_list or actions_detail or actions_items or nav_global %}
         <div class="flex items-start flex-col mb-4 md:flex-row md:items-center">
             {% include 'unfold/helpers/tab_items.html' %}

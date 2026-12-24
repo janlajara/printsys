@@ -18,27 +18,29 @@
         {% endif %}
 
         <div id="main" class="bg-white flex flex-col grow min-w-0 dark:bg-base-900 {% element_classes 'main' %}">
-            {% include 'unfold/helpers/header.html' %}
+            {% block content_before %}{% include 'unfold/helpers/header.html' %}{% endblock %}
 
             {% block messages %}
-                <div class="px-4">
-                    <div class="{% if not cl.model_admin.list_fullwidth %}container{% endif %} mx-auto">
+                <div class="ui-page-gutter">
+                    <div class="ui-page-container">
                         {% include 'components/notifications/messages.html' %}
                     </div>
                 </div>
             {% endblock %}
 
-            <div class="@container px-4 pb-4 grow">
-                <div id="content" class="{% if not cl.model_admin.list_fullwidth %}container{% endif %} mx-auto {% block coltype %}colM{% endblock %}">
+            <div class="@container ui-page-gutter pb-4 grow">
+                <div id="content" class="ui-page-container {% block coltype %}colM{% endblock %}">
                     {% block record_heading %}
                         {% if cl %}{% include 'components/forms/list_heading.html' %}{% else %}{% include 'components/forms/record_heading.html' %}{% endif %}
                     {% endblock %}
 
+                    {% block page_tabs %}
                     {% if cl %}
                         {% tab_list 'changelist' cl.opts %}
                     {% elif opts %}
                         {% tab_list 'changeform' opts %}
                     {% endif %}
+                    {% endblock %}
 
                     {% block content %}
                         {% block object-tools %}{% endblock %}
@@ -49,7 +51,7 @@
                 </div>
             </div>
 
-            {% block footer %}{% endblock %}
+            <div class="ui-page-footer ui-page-gutter">{% block footer %}{% endblock %}</div>
         </div>
     </div>
 {% endblock %}

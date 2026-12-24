@@ -1,5 +1,5 @@
 {% load i18n admin_urls %}
-<div class="container mx-auto ui-actions"{% if not is_popup and not omit_submit_row_id %} id="submit-row"{% endif %}>
+<div class="ui-page-container ui-actions"{% if not is_popup and not omit_submit_row_id %} id="submit-row"{% endif %}>
     {% if show_delete_link and original %}
         {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
         <a class="ui-button ui-button-danger ui-delete-action" href="{% add_preserved_filters delete_url %}">{% translate 'Delete' %} {{ opts.verbose_name }}</a>

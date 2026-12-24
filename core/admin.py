@@ -14,6 +14,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm, AdminPasswordChangeForm
 from django.forms.widgets import Input
 from core.admin_forms import DetailFormMixin
+from core.admin_tables import ReactiveAdminTableMixin
 from core.ui import modal_link, reactive_admin_view
 from django.http import HttpResponse
 from django.urls import reverse
@@ -74,14 +75,26 @@ class UserForm(UserChangeForm):
             self.fields['password'].widget.attrs.update({"placeholder": "******************"})
 
 
+class PeopleListMixin(ReactiveAdminTableMixin):
+    def changelist_view(self, request, extra_context=None):
+        if request.user.is_superuser:
+            request.ui_navigation_tabs = [
+                {'label': 'Users', 'url': reverse('admin:core_user_changelist'), 'active': self.opts.model_name == 'user'},
+                {'label': 'Roles', 'url': reverse('admin:core_role_changelist'), 'active': self.opts.model_name == 'role'},
+            ]
+        return super().changelist_view(request, extra_context)
+
+
 @admin.register(User)
-class UserAdmin(DetailFormMixin, BaseModelAdminMixin, BaseUserAdmin):
+class UserAdmin(DetailFormMixin, PeopleListMixin, BaseModelAdminMixin, BaseUserAdmin):
     form = UserForm
     add_form = UserCreateForm
     change_password_form = CustomAdminPasswordChangeForm
     filter_horizontal = ('roles',)
     ui_fieldset_tabs = True
     ui_general_label = 'Account settings'
+    ui_narrow_form_sections = ('account-settings', 'personal-info')
+    reactive_column_widths = (22, 30, 18, 18, 12)
     ui_wide_fields = ('password', 'roles')
     ui_save_inline_tabs = True
     change_form_template = 'components/forms/change_form.html'
@@ -90,7 +103,7 @@ class UserAdmin(DetailFormMixin, BaseModelAdminMixin, BaseUserAdmin):
 
     class Media:
         css = {'all': ('core/reactive.css',)}
-        js = ('core/reactive.js', 'core/tabs.js', 'core/modal.js')
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/modal.js')
 
     def get_urls(self):
         urls = super().get_urls()
@@ -164,8 +177,13 @@ class RoleForm(forms.ModelForm):
 
 
 @admin.register(Role)
-class RoleAdmin(BaseAdmin):
+class RoleAdmin(PeopleListMixin, BaseAdmin):
     form = RoleForm
+    reactive_column_widths = (35, 65)
+
+    class Media:
+        css = {'all': ('core/reactive.css',)}
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js')
     list_display = ['name', 'description']
     filter_horizontal = ('permissions',)
 

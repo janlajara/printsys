@@ -19,7 +19,7 @@
     <div class="ui-form-panels"{% if is_popup %} x-init="activeTab = '{{ ui_form_sections.0.key }}'"{% endif %}>
     {% for section in ui_form_sections %}
         <section id="{{ section.panel_id }}" role="tabpanel" {% if is_popup %}aria-label="{{ section.label }}"{% else %}aria-labelledby="detail-{{ section.key }}-tab"{% endif %}
-                 x-show="{% if is_popup %}true{% else %}activeTab === '{{ section.key }}'{% endif %}"{% if section.inline %} class="ui-form-inline"{% endif %}>
+                 x-show="{% if is_popup %}true{% else %}activeTab === '{{ section.key }}'{% endif %}"{% if section.inline or section.narrow %} class="{% if section.inline %}ui-form-inline{% endif %}{% if section.narrow %} ui-form-section-narrow{% endif %}"{% endif %}>
             {% if is_popup %}<h2 class="ui-form-section-title">{{ section.label }}</h2>{% endif %}
             {% if section.sidebar_card %}
                 <div class="ui-form-sidebar-layout">

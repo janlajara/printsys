@@ -409,3 +409,17 @@ Deposit/Withdraw share `modal_actions.html`, `ui-editor-fields` for field spacin
 and `ui-editor-actions` for the divided, sticky modal footer. The existing shared
 modal shell retains its centered layout, loading overlay, and focus behavior.
 Stock editors still opt into the wider modal; Settings uses the standard width.
+
+All pages beside the sidebar share `admin/base.html`; the custom-page
+`unfold/layouts/base_simple.html` extends that shell without model headings/tabs.
+Navigation, body, messages, and footer use `ui-page-gutter`, controlled by one
+`--ui-page-gutter` variable: 32px desktop, 24px below 1024px, and 16px at 640px or
+below. The shared page container uses the available width rather than breakpoint
+max-widths, so Items, Suppliers, Dashboard, and Settings retain the same edges.
+Internal card padding and intentionally narrow editor forms remain component rules.
+
+Users and Roles lists use the reactive admin table adapter. Their navigation links
+use the shared tab styling in `navigation_tabs` mode, with `aria-current` for the
+active page. User detail Account settings and Personal info sections opt into
+`ui_narrow_form_sections`, rendering at two-thirds width above 1000px and full
+width below that breakpoint. Create pages retain their current form width.

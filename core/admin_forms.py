@@ -23,6 +23,7 @@ class DetailFormMixin:
     ui_summary_fields = ()
     ui_save_inline_tabs = False
     ui_general_label = 'General'
+    ui_narrow_form_sections = ()
     ui_title_actions = False
     ui_action_variants = {}
     ui_form_layout = 'two-column'
@@ -66,6 +67,7 @@ class DetailFormMixin:
             error_key = next((section['key'] for section in sections if section.get('inline') and (
                 section['inline'].formset.non_form_errors() or any(section['inline'].formset.errors))), None)
         for section in sections:
+            section['narrow'] = bool(change and not context.get('is_popup') and section['key'] in self.ui_narrow_form_sections)
             section['sidebar_card'] = context.get('ui_sidebar_cards', {}).get(section['key'])
         context['ui_form_sections'] = sections
         context['ui_form_layout'] = self.ui_form_layout
