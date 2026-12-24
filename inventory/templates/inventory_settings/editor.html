@@ -1,0 +1,27 @@
+<section data-modal-title="{{ title }}">
+    <form method="post" action="{{ action_url }}"{% if partial %} hx-post="{{ action_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
+        {% csrf_token %}
+        {% if delete_confirmation %}
+            <p>Delete <strong>{{ record }}</strong>?</p>
+            <p class="ui-muted">{{ delete_effect }}</p>
+            <p class="ui-muted">This cannot be undone.</p>
+        {% else %}
+            {{ form.non_field_errors }}
+            <div class="ui-editor-fields ui-editor-fields-stacked">
+            {% for field in form %}
+                <div class="ui-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                    {{ field }}
+                    {% if field.help_text %}<span class="ui-muted">{{ field.help_text }}</span>{% endif %}
+                    {% if field.errors %}<div class="ui-field-error" role="alert">{{ field.errors }}</div>{% endif %}
+                </div>
+            {% endfor %}
+            </div>
+        {% endif %}
+        {% if delete_confirmation %}
+            {% include 'components/forms/modal_actions.html' with submit_label='Confirm delete' submit_variant='danger' %}
+        {% else %}
+            {% include 'components/forms/modal_actions.html' with submit_label='Save' submit_variant='primary' %}
+        {% endif %}
+    </form>
+</section>

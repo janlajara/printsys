@@ -1,0 +1,10 @@
+{% load i18n admin_urls %}
+{% block object-tools-items %}
+    {% if show_history %}
+        {% url opts|admin_urlname:'history' original.pk|admin_urlquote as history_url %}
+        <li><a class="ui-button" href="{% add_preserved_filters history_url %}">{% translate 'History' %}</a></li>
+    {% endif %}
+    {% if has_absolute_url and show_view_on_site %}
+        <li><a class="ui-button" href="{{ absolute_url }}" target="_blank" rel="noopener">{% translate 'View on site' %}</a></li>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% load printsys %}
+{% if change and original %}
+    <div class="ui-record-header">
+        <div class="ui-record-identity">
+            <h1 id="model-record-title" class="ui-record-title">{{ original }}</h1>
+            {% if ui_title_actions %}{% include 'components/forms/detail_actions.html' %}{% endif %}
+        </div>
+        {% detail_save %}
+    </div>
+{% endif %}

@@ -1,0 +1,18 @@
+<div id="item-stock-history" data-stock-history hx-get="{{ history_refresh_url }}" hx-trigger="ui-stock-updated from:body" hx-target="this" hx-swap="outerHTML" hx-push-url="false" class="ui-reactive ui-stock-register" x-data="reactiveRegion" hx-sync="this:replace" hx-history="false" x-bind:aria-busy="busy ? 'true' : 'false'" x-on:htmx:before-request.camel="begin($event)" x-on:htmx:after-request.camel="finish($event)" x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'" data-error-message="Stock history could not be updated. Please try again.">
+    <div class="ui-history-toolbar">
+        <div id="history-filters" class="ui-history-filters">
+            <input type="hidden" name="history_sort" value="{{ table.sort }}">
+            <input type="hidden" name="history_page_size" value="{{ table.page_size }}">
+            <input class="ui-input" name="history_q" value="{{ history_q }}" type="search" aria-label="Search stock history" placeholder="Search supplier, purpose, or remarks" hx-get="{{ history_url }}" hx-trigger="input changed delay:350ms, search" hx-include="#history-filters input, #history-filters select" hx-target="#item-stock-history" hx-swap="outerHTML" hx-push-url="false">
+            <select class="ui-input" name="history_type" aria-label="Movement type" hx-get="{{ history_url }}" hx-trigger="change" hx-include="#history-filters input, #history-filters select" hx-target="#item-stock-history" hx-swap="outerHTML" hx-push-url="false">
+                <option value="">All movements</option><option value="DEPOSIT"{% if history_type == 'DEPOSIT' %} selected{% endif %}>Deposits</option><option value="WITHDRAW"{% if history_type == 'WITHDRAW' %} selected{% endif %}>Withdrawals</option>
+            </select>
+            <select class="ui-input" name="history_status" aria-label="Record status" hx-get="{{ history_url }}" hx-trigger="change" hx-include="#history-filters input, #history-filters select" hx-target="#item-stock-history" hx-swap="outerHTML" hx-push-url="false">
+                <option value="active"{% if history_status == 'active' %} selected{% endif %}>Active records</option><option value="deleted"{% if history_status == 'deleted' %} selected{% endif %}>Deleted records</option><option value="all"{% if history_status == 'all' %} selected{% endif %}>All records</option>
+            </select>
+        </div>
+        <div class="ui-history-stock"><div><span>Current stock</span><strong>{{ stock_text }}</strong></div>{% if item.pack_uom and item.pack_quantity > 1 %}<div><span>Pack size</span><strong>{{ pack_text }} / {{ item.pack_uom }}</strong></div>{% endif %}</div>
+    </div>
+    {% include 'components/reactive/request_error.html' %}
+    {% include 'components/reactive/data_table.html' %}
+</div>

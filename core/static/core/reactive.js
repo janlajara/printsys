@@ -16,7 +16,7 @@
                 this.pending = Math.max(0, this.pending - 1);
                 const status = event.detail.xhr.status;
                 if (status >= 400 && status !== 422) {
-                    this.error = 'The report could not be updated. Please try again.';
+                    this.error = this.$el.dataset.errorMessage || 'The report could not be updated. Please try again.';
                 }
             },
         }));
@@ -216,6 +216,42 @@
             }
             form.querySelector('[data-ui-size-params]').replaceChildren(...fields);
         });
+        document.querySelectorAll('[data-ui-table-size]').forEach(select => {
+            const url = new URL(window.location.href);
+            url.searchParams.set(select.dataset.pageParameter, '1');
+            url.searchParams.delete(select.dataset.sizeParameter);
+            url.searchParams.set('report', select.dataset.panel);
+            url.searchParams.set('panel', select.dataset.panel);
+            const requestUrl = url.pathname + url.search;
+            if (select.getAttribute('hx-get') !== requestUrl) {
+                select.setAttribute('hx-get', requestUrl);
+                htmx.process(select);
+            }
+        });
+        const current = new URL(window.location.href);
+        const applyState = (element, prefix, browserLink = false) => {
+            const original = element.getAttribute('hx-get');
+            if (!original) return;
+            const url = new URL(browserLink ? element.href : original, current);
+            for (const key of [...url.searchParams.keys()]) {
+                if (!prefix || !key.startsWith(prefix + '_')) url.searchParams.delete(key);
+            }
+            for (const [key, value] of current.searchParams) {
+                if (!prefix || !key.startsWith(prefix + '_')) url.searchParams.append(key, value);
+            }
+            if (browserLink) element.href = url.pathname + url.search + url.hash;
+            const requestUrl = new URL(original, current).pathname + url.search;
+            if (original !== requestUrl) {
+                element.setAttribute('hx-get', requestUrl);
+                htmx.process(element);
+            }
+        };
+        document.querySelectorAll('[data-ui-state-prefix]').forEach(table => {
+            table.querySelectorAll('a[hx-get]').forEach(link => applyState(link, table.dataset.uiStatePrefix, true));
+            table.querySelectorAll('select[hx-get]').forEach(select => applyState(select, table.dataset.uiStatePrefix));
+            applyState(table, null);
+        });
+        document.querySelectorAll('[data-ui-state-link]').forEach(link => applyState(link, null, true));
     };
     document.addEventListener('htmx:pushedIntoHistory', syncPaginationLinks);
     document.addEventListener('htmx:afterSwap', syncPaginationLinks);

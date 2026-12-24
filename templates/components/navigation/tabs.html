@@ -1,0 +1,20 @@
+{% if navigation_tabs %}
+<nav class="ui-tabs" aria-label="{{ tab_label }}">
+    {% for tab in tabs %}<a class="ui-tab" href="{{ tab.url }}"{% if tab.active %} aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
+</nav>
+{% else %}
+<nav class="ui-tabs" role="tablist" aria-label="{{ tab_label }}" data-ui-tabs
+     data-force-first="{{ force_first_tab|yesno:'true,false' }}" data-error-tab="{{ error_tab|default:'' }}"
+     x-init="activeTab = {% if local_tabs %}$el.querySelector('[data-tab-key]').dataset.tabKey{% else %}$el.dataset.forceFirst === 'true' ? ($el.dataset.errorTab || $el.querySelector('[data-tab-key]').dataset.tabKey) : ([...$el.querySelectorAll('[data-tab-key]')].some(tab => tab.dataset.tabKey === window.location.hash.slice(1)) ? window.location.hash.slice(1) : $el.querySelector('[data-tab-key]').dataset.tabKey){% endif %}"
+     {% if not local_tabs %}x-on:hashchange.window="activeTab = [...$el.querySelectorAll('[data-tab-key]')].some(tab => tab.dataset.tabKey === window.location.hash.slice(1)) ? window.location.hash.slice(1) : $el.querySelector('[data-tab-key]').dataset.tabKey"{% endif %}>
+    {% for tab in tabs %}
+        <a class="ui-tab" id="{{ tab_id }}-{{ tab.key|slugify }}-tab" role="tab"
+           href="#{{ tab.key|slugify }}" data-tab-key="{{ tab.key|slugify }}"
+           aria-controls="{{ tab.panel_id }}" aria-selected="{{ forloop.first|yesno:'true,false' }}"
+           tabindex="{% if forloop.first %}0{% else %}-1{% endif %}"
+           x-bind:aria-selected="activeTab === '{{ tab.key|slugify }}' ? 'true' : 'false'"
+           x-bind:tabindex="activeTab === '{{ tab.key|slugify }}' ? 0 : -1"
+           x-on:click{% if local_tabs %}.prevent{% endif %}="activeTab = '{{ tab.key|slugify }}'">{{ tab.label }}</a>
+    {% endfor %}
+</nav>
+{% endif %}

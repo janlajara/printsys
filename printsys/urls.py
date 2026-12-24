@@ -21,8 +21,14 @@ from django.conf import settings
 from django.shortcuts import redirect
 
 from core.views import dashboard, dashboard_pdf
+from inventory import settings_views
 
 urlpatterns = [
+    path('admin/inventory/settings/', settings_views.inventory_settings, name='inventory-settings'),
+    path('admin/inventory/settings/<str:kind>/table/', settings_views.inventory_settings_table, name='inventory-settings-table'),
+    path('admin/inventory/settings/<str:kind>/add/', settings_views.inventory_settings_edit, name='inventory-settings-add'),
+    path('admin/inventory/settings/<str:kind>/<int:pk>/edit/', settings_views.inventory_settings_edit, name='inventory-settings-edit'),
+    path('admin/inventory/settings/<str:kind>/<int:pk>/delete/', settings_views.inventory_settings_delete, name='inventory-settings-delete'),
     path('admin/dashboard/export.pdf', dashboard_pdf, name='dashboard-pdf'),
     path('admin/', dashboard, name='dashboard'),
     path('admin/inventory/', lambda request: redirect('/admin', permanent=True)),

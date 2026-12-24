@@ -1,0 +1,12 @@
+{% load i18n admin_urls %}
+<div class="ui-record-header">
+    <div class="ui-record-identity">
+        <h1 id="model-list-title" class="ui-record-title">{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+    </div>
+    {% if has_add_permission %}
+        {% url cl.opts|admin_urlname:'add' as add_url %}
+        {% if add_url %}<div class="ui-record-add">
+            <a class="ui-button ui-button-primary addlink" href="{% add_preserved_filters add_url is_popup to_field %}">{% translate 'Add' %}</a>
+        </div>{% endif %}
+    {% endif %}
+</div>

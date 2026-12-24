@@ -6,6 +6,9 @@ register = template.Library()
 
 @register.simple_tag(takes_context=True)
 def custom_header_title(context):
+    if context.get('ui_breadcrumbs'):
+        return render_to_string('unfold/helpers/header_title.html', request=context.request,
+                                context={'parts': context['ui_breadcrumbs']})
     parts = []
     opts = context.get("opts")
     current_app = (
@@ -33,15 +36,16 @@ def custom_header_title(context):
                 }
             )
 
-            parts.append(
-                {
-                    "link": reverse_lazy(
-                        f"{current_app}:{original._meta.app_label}_{original._meta.model_name}_change",
-                        args=[original.pk],
-                    ),
-                    "title": original,
-                }
-            )
+            if not context.get('change'):
+                parts.append(
+                    {
+                        "link": reverse_lazy(
+                            f"{current_app}:{original._meta.app_label}_{original._meta.model_name}_change",
+                            args=[original.pk],
+                        ),
+                        "title": original,
+                    }
+                )
         elif object := context.get("object"):
             parts.append(
                 {
@@ -52,15 +56,16 @@ def custom_header_title(context):
                 }
             )
 
-            parts.append(
-                {
-                    "link": reverse_lazy(
-                        f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
-                        args=[object.pk],
-                    ),
-                    "title": object,
-                }
-            )
+            if not context.get('change'):
+                parts.append(
+                    {
+                        "link": reverse_lazy(
+                            f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
+                            args=[object.pk],
+                        ),
+                        "title": object,
+                    }
+                )
         else:
             parts.append(
                 {
@@ -89,15 +94,16 @@ def custom_header_title(context):
             }
         )
 
-        parts.append(
-            {
-                "link": reverse_lazy(
-                    f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
-                    args=[object.pk],
-                ),
-                "title": object,
-            }
-        )
+        if not context.get('change'):
+            parts.append(
+                {
+                    "link": reverse_lazy(
+                        f"{current_app}:{object._meta.app_label}_{object._meta.model_name}_change",
+                        args=[object.pk],
+                    ),
+                    "title": object,
+                }
+            )
     elif (model_admin := context.get("model_admin")) and hasattr(model_admin, "model"):
         parts.append(
             {
@@ -137,3 +143,12 @@ def custom_header_title(context):
             "parts": parts,
         },
     )
+
+
+@register.inclusion_tag('components/forms/detail_save.html', takes_context=True)
+def detail_save(context):
+    """Use Django's native Save visibility rules for the external title button."""
+    if not (context.get('change') and context.get('original') and context.get('adminform')) or context.get('is_popup'):
+        return {}
+    from django.contrib.admin.templatetags.admin_modify import submit_row
+    return submit_row(context)

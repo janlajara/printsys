@@ -1,0 +1,11 @@
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const assert=require('node:assert/strict');
+const events={};let output={textContent:''};
+const config={total:12250,oldSigned:6000,packSize:500,packUnit:'ream',itemPackSize:500,individualUnit:'sheet',individualPlural:'sheets',packPlural:'reams'};
+const form={elements:{movement_type:{value:'DEPOSIT'},quantity:{value:'13'}},querySelector:s=>s==='#movement-correction-config'?{textContent:JSON.stringify(config)}:output};
+vm.runInNewContext(readFileSync('core/static/core/stock_history.js','utf8'),{document:{addEventListener:(n,fn)=>events[n]=fn,querySelectorAll:()=>[form]}});
+events.DOMContentLoaded();assert.equal(output.textContent,'25 reams + 250 sheets');
+form.elements.movement_type.value='WITHDRAW';form.elements.quantity.value='50';events['htmx:afterSwap']();assert.equal(output.textContent,'Insufficient stock');
+config.packUnit='';config.packSize=1;form.elements.quantity.value='2';form.elements.movement_type.value='DEPOSIT';events.DOMContentLoaded();assert.equal(output.textContent,'6,252 sheets');
+console.log('Passed correction impact previews for packs, individual units, and negative stock.');

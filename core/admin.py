@@ -1,3 +1,5 @@
+import json
+
 from unfold.admin import ModelAdmin
 from unfold.mixins import (
     BaseModelAdminMixin,
@@ -11,6 +13,12 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm, AdminPasswordChangeForm
 from django.forms.widgets import Input
+from core.admin_forms import DetailFormMixin
+from core.admin_tables import ReactiveAdminTableMixin
+from core.ui import modal_link, reactive_admin_view
+from django.http import HttpResponse
+from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from .models import Role
 from django.contrib.auth import get_user_model
 User = get_user_model()
@@ -58,26 +66,86 @@ class UserForm(UserChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        from django.urls import reverse
-        from django.utils.html import format_html
         if self.instance.pk:
             change_password_url = reverse(
-                f"admin:auth_user_password_change",
+                'admin:auth_user_password_change',
                 kwargs={"id": self.instance.pk},
             )
-            self.fields["password"].help_text = format_html(
-                '<div class="pt-1"><a href="{}" class="bg-primary-600 border border-transparent cursor-pointer font-medium px-3 py-2 rounded-default text-white">Change password</a></div>',
-                change_password_url,
-            )
+            self.fields["password"].help_text = modal_link(change_password_url, 'Change password', css_class='ui-button')
             self.fields['password'].widget.attrs.update({"placeholder": "******************"})
 
 
+class PeopleListMixin(ReactiveAdminTableMixin):
+    def changelist_view(self, request, extra_context=None):
+        if request.user.is_superuser:
+            request.ui_navigation_tabs = [
+                {'label': 'Users', 'url': reverse('admin:core_user_changelist'), 'active': self.opts.model_name == 'user'},
+                {'label': 'Roles', 'url': reverse('admin:core_role_changelist'), 'active': self.opts.model_name == 'role'},
+            ]
+        return super().changelist_view(request, extra_context)
+
+
 @admin.register(User)
-class UserAdmin(BaseModelAdminMixin, BaseUserAdmin):
+class UserAdmin(DetailFormMixin, PeopleListMixin, BaseModelAdminMixin, BaseUserAdmin):
     form = UserForm
     add_form = UserCreateForm
     change_password_form = CustomAdminPasswordChangeForm
     filter_horizontal = ('roles',)
+    ui_fieldset_tabs = True
+    ui_general_label = 'Account settings'
+    ui_narrow_form_sections = ('account-settings', 'personal-info')
+    reactive_column_widths = (22, 30, 18, 18, 12)
+    ui_wide_fields = ('password', 'roles')
+    ui_save_inline_tabs = True
+    change_form_template = 'components/forms/change_form.html'
+    add_form_template = 'components/forms/change_form.html'
+    change_user_password_template = 'components/forms/password_page.html'
+
+    class Media:
+        css = {'all': ('core/reactive.css',)}
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/modal.js')
+
+    def get_urls(self):
+        urls = super().get_urls()
+        for pattern in urls:
+            if pattern.name == 'auth_user_password_change':
+                pattern.callback = reactive_admin_view(pattern.callback)
+        return urls
+
+    def get_inline_instances(self, request, obj=None):
+        if obj is None:
+            return []
+        inlines = super().get_inline_instances(request, obj)
+        for inline in inlines:
+            if inline.model._meta.app_label == 'django_microsoft_sso':
+                inline.verbose_name_plural = 'Microsoft SSO'
+                inline.template = 'components/forms/stacked_inline.html'
+        return inlines
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        context['ui_password_modal'] = bool(obj and self.has_change_permission(request, obj))
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def user_change_password(self, request, id, form_url=''):
+        response = super().user_change_password(request, id, form_url)
+        context = getattr(response, 'context_data', None)
+        cancel_url = reverse(f'{self.admin_site.name}:{self.opts.app_label}_{self.opts.model_name}_change', args=[id])
+        if context is not None:
+            context.update(action_url=request.get_full_path(), cancel_url=cancel_url,
+                           partial=request.headers.get('HX-Request') == 'true')
+        if request.headers.get('HX-Request') == 'true':
+            if response.status_code == 302:
+                result = HttpResponse(status=204)
+                if response['Location'] == cancel_url:
+                    result['HX-Trigger'] = json.dumps({'ui-modal-saved': {'modalId': 'ui-modal'}})
+                else:
+                    result['HX-Redirect'] = response['Location']
+                return result
+            response.template_name = 'components/forms/password_editor.html'
+            if request.method == 'POST':
+                response.status_code = 422
+        patch_vary_headers(response, ('HX-Request', 'Cookie'))
+        return response
 
     add_fieldsets = (
         (
@@ -92,7 +160,7 @@ class UserAdmin(BaseModelAdminMixin, BaseUserAdmin):
         if not obj:
             return self.add_fieldsets
         fieldsets = (
-            ("Account Settings", {"classes": ["tab"], "fields": ["username", "password", "email", "roles", "is_active", "is_superuser"]}),
+            ("Account settings", {"classes": ["tab"], "fields": ["username", "email", "password", "roles", "is_active", "is_superuser"]}),
             ("Personal info", {"classes": ["tab"], "fields": ("first_name", "last_name")}),
         )
         return fieldsets
@@ -109,8 +177,13 @@ class RoleForm(forms.ModelForm):
 
 
 @admin.register(Role)
-class RoleAdmin(BaseAdmin):
+class RoleAdmin(PeopleListMixin, BaseAdmin):
     form = RoleForm
+    reactive_column_widths = (35, 65)
+
+    class Media:
+        css = {'all': ('core/reactive.css',)}
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js')
     list_display = ['name', 'description']
     filter_horizontal = ('permissions',)
 
@@ -133,9 +206,11 @@ class KeyValueFieldWidget(Input):
     def get_context(self, name, value, attrs):
         context = super().get_context(name, value, attrs)
         import json
-        parsed_value = json.loads(value) or {}
+        parsed_value = json.loads(value) if isinstance(value, str) and value else value
+        parsed_value = parsed_value if isinstance(parsed_value, dict) else {}
         final_value = {key: parsed_value.get(key, "") or "" for key in self.default_keys}
         context['widget_items'] = final_value.items()
+        context['widget_id'] = context['widget']['attrs'].pop('id', 'id_' + name)
         return context
     
     def value_from_datadict(self, data, files, name):

@@ -1,0 +1,12 @@
+{% if actions_list or actions_detail or actions_items or nav_global %}
+    <ul class="ui-actions ui-detail-actions">
+        {% if actions_items %}{{ actions_items }}{% endif %}
+        {% if nav_global %}{{ nav_global }}{% endif %}
+        {% for action in actions_list %}
+            <li><a class="ui-button" href="{{ action.path }}"{% if ui_stock_modal and action.ui_variant %} hx-get="{{ action.path }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-sync="#ui-modal:replace" hx-push-url="false"{% endif %}{% if action.attrs.target %} target="{{ action.attrs.target }}"{% endif %}>{{ action.title }}</a></li>
+        {% endfor %}
+        {% for action in actions_detail %}
+            <li><a class="ui-button{% if action.ui_variant %} ui-button-{{ action.ui_variant }}{% endif %}" href="{{ action.path }}"{% if ui_stock_modal and action.ui_variant %} hx-get="{{ action.path }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-sync="#ui-modal:replace" hx-push-url="false"{% endif %}{% if action.attrs.target %} target="{{ action.attrs.target }}"{% endif %}>{{ action.title }}</a></li>
+        {% endfor %}
+    </ul>
+{% endif %}

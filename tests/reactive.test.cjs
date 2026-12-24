@@ -7,8 +7,11 @@ const assert = require('node:assert/strict');
 const events = {};
 const components = {};
 const document = { addEventListener: (name, callback) => { events[name] = callback; } };
+const location = { href: 'http://localhost/admin/' };
+const processed = [];
 vm.runInNewContext(readFileSync(join(__dirname, '../core/static/core/reactive.js'), 'utf8'), {
     document, Alpine: { data: (name, component) => { components[name] = component; } },
+    URL, window: { location }, htmx: { process: element => processed.push(element) },
 });
 events['alpine:init']();
 const fields = {
@@ -41,3 +44,45 @@ tabs.update({ report: 'history', mode: 'export', summary_size: 6, history_size: 
     filters: { ...applied, category: '2' } });
 assert.equal(tabs.filtersDirty, false);
 console.log('Passed Export mode, form submission, and unapplied-filter state checks.');
+
+const tableRegion = components.reactiveRegion();
+tableRegion.$el = { dataset: { errorMessage: 'The table could not be updated. Please try again.' } };
+tableRegion.finish({ detail: { xhr: { status: 500 } } });
+assert.equal(tableRegion.error, 'The table could not be updated. Please try again.');
+tableRegion.error = '';
+tableRegion.finish({ detail: { xhr: { status: 200 } } });
+assert.equal(tableRegion.error, '');
+console.log('Passed shared table request-error handling checks.');
+
+// After updating one report, controls in its sibling must use current applied state.
+const attributes = {};
+const sizeSelect = {
+    dataset: { panel: 'history', pageParameter: 'history_page', sizeParameter: 'history_size' },
+    getAttribute: name => attributes[name],
+    setAttribute: (name, value) => { attributes[name] = value; },
+};
+const pageAttributes = {};
+const pageLink = {
+    dataset: { panel: 'history', pageParameter: 'history_page', page: '2' },
+    getAttribute: name => pageAttributes[name],
+    setAttribute: (name, value) => { pageAttributes[name] = value; },
+};
+document.querySelectorAll = selector => selector === '[data-ui-table-size]' ? [sizeSelect]
+    : selector === '[data-ui-pagination]' ? [pageLink] : [];
+location.href = 'http://localhost/admin/?summary_page=2&history_page=3&summary_size=25&history_size=8&category=7&report=summary';
+events['htmx:afterSwap']();
+const sizeUrl = new URL(attributes['hx-get'], location.href);
+assert.equal(sizeUrl.searchParams.get('summary_page'), '2');
+assert.equal(sizeUrl.searchParams.get('summary_size'), '25');
+assert.equal(sizeUrl.searchParams.get('category'), '7');
+assert.equal(sizeUrl.searchParams.get('history_page'), '1');
+assert.equal(sizeUrl.searchParams.has('history_size'), false);
+assert.equal(sizeUrl.searchParams.get('panel'), 'history');
+assert.equal(sizeUrl.searchParams.get('report'), 'history');
+const pageUrl = new URL(pageAttributes['hx-get'], location.href);
+assert.equal(pageUrl.searchParams.get('summary_page'), '2');
+assert.equal(pageUrl.searchParams.get('summary_size'), '25');
+assert.equal(pageUrl.searchParams.get('history_page'), '2');
+assert.equal(pageUrl.searchParams.get('history_size'), '8');
+assert.equal(processed.length, 2);
+console.log('Passed shared dashboard paging and page-size state synchronization checks.');

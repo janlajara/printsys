@@ -1,0 +1,20 @@
+<div class="js-inline-admin-formset inline-group" id="{{ inline_admin_formset.formset.prefix }}-group"
+     data-inline-type="stacked" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
+    {{ inline_admin_formset.formset.management_form }}
+    {{ inline_admin_formset.formset.non_form_errors }}
+    {% for inline_admin_form in inline_admin_formset %}
+        <div class="inline-related inline-stacked{% if inline_admin_form.original %} has_original{% endif %}" id="{{ inline_admin_formset.formset.prefix }}-{{ forloop.counter0 }}">
+            {{ inline_admin_form.form.non_field_errors }}
+            {% for fieldset in inline_admin_form %}
+                {% include 'components/forms/admin_fieldset.html' with layout='two-column' hide_legend=True %}
+            {% endfor %}
+            {% if inline_admin_formset.formset.can_delete and inline_admin_formset.has_delete_permission and inline_admin_form.original %}
+                <div class="ui-check-field">{{ inline_admin_form.deletion_field.field }}{{ inline_admin_form.deletion_field.label_tag }}</div>
+            {% endif %}
+            {% if inline_admin_form.needs_explicit_pk_field %}{{ inline_admin_form.pk_field.field }}{% endif %}
+            {% if inline_admin_form.fk_field %}{{ inline_admin_form.fk_field.field }}{% endif %}
+        </div>
+    {% empty %}
+        {% include 'components/reactive/empty_state.html' with empty_title='No Microsoft SSO account linked.' empty_description='Linked account details will appear here.' %}
+    {% endfor %}
+</div>

@@ -45,6 +45,19 @@ class ReactiveDashboardTests(TestCase):
         self.assertNotContains(response, 'window.location.reload')
         self.assertNotContains(response, 'Old stock')
 
+    def test_both_reports_use_the_shared_table_and_keep_panel_targets(self):
+        response = self.client.get(self.url)
+        for name in ('summary', 'history'):
+            table = response.context[f'{name}_table']
+            self.assertContains(response, f'id="dashboard-{name}-table"')
+            self.assertEqual(table['target'], f'#dashboard-{name}')
+            self.assertTrue(all(column['width'].endswith('%') for column in table['headers']))
+            self.assertEqual(sum(int(column['width'].rstrip('%')) for column in table['headers']), 100)
+        self.assertContains(response, 'ui-data-table-loading', count=2)
+        self.assertContains(response, 'data-ui-table-size', count=2)
+        self.assertNotContains(response, 'Updating…')
+        self.assertNotContains(response, '<form method="get" action="/admin/" class="ui-page-size"')
+
     def test_anonymous_requests_require_login(self):
         self.client.logout()
         self.assertRedirects(self.client.get(self.url), reverse('admin:login') + '?next=/admin/')
@@ -119,7 +132,7 @@ class ReactiveDashboardTests(TestCase):
     def test_history_combines_quantity_units_and_action(self):
         self.items[0].withdraw(3, self.user)
         response = self.client.get(self.url, {**self.params, 'panel': 'history'}, HTTP_HX_REQUEST='true')
-        headers = response.context['history_table']['headers']
+        headers = [header['label'] for header in response.context['history_table']['headers']]
         self.assertIn('Quantity', headers)
         self.assertNotIn('Action', headers)
         quantity = response.context['history_table']['rows'][0][2]

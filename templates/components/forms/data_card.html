@@ -1,0 +1,17 @@
+<aside{% if oob %} hx-swap-oob="outerHTML"{% endif %} class="ui-data-card" id="{{ card.id }}" aria-labelledby="{{ card.id }}-heading">
+    <div class="ui-data-card-heading"><h2 id="{{ card.id }}-heading">{{ card.title }}</h2></div>
+    {% if card.empty_message %}<p class="ui-data-card-empty">{{ card.empty_message }}</p>{% else %}
+    <div class="ui-data-card-stats{% if card.combined %} ui-data-card-combined{% endif %}">
+        {% for stat in card.stats %}
+            {% if card.combined and not forloop.first %}<span class="ui-data-card-join">+</span>{% endif %}
+            <div class="ui-data-card-stat">
+                {% if stat.label and not card.combined %}<p class="ui-data-card-label">{{ stat.label }}</p>{% endif %}
+                <div class="ui-data-card-value{% if not forloop.first %} ui-data-card-value-secondary{% endif %}">{{ stat.value }} <span>{{ stat.unit }}</span></div>
+                {% if stat.secondary %}<p class="ui-data-card-secondary">{{ stat.secondary }}</p>{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% if card.details %}<dl class="ui-data-card-details">{% for detail in card.details %}<div><dt>{{ detail.label }}</dt><dd>{% if detail.url %}<a class="ui-table-link" href="{{ detail.url }}">{{ detail.value }}</a>{% else %}{{ detail.value }}{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
+    {% endif %}
+    {% if card.footer %}<div class="ui-data-card-footer">{{ card.footer }}</div>{% endif %}
+</aside>

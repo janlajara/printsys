@@ -1,0 +1,4 @@
+{% load i18n %}
+{% if show_save %}<div class="ui-record-save">
+    <button type="submit" form="{{ opts.model_name }}_form" name="{% if has_view_permission %}_continue{% else %}_save{% endif %}" class="ui-button ui-button-primary">{% translate 'Save' %}</button>
+</div>{% endif %}

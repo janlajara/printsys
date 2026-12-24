@@ -1,0 +1,40 @@
+{% extends 'admin/change_form.html' %}
+{% load static %}
+
+{% block nav-global-side %}{% endblock %}
+
+{% block record_heading %}
+    {{ block.super }}
+    {% if add and ui_show_create_title %}<h1 class="ui-record-title">{{ title }}</h1>{% endif %}
+{% endblock %}
+
+{% block form_before %}
+    {{ block.super }}
+    {% if ui_category_attributes %}{{ ui_category_attributes|json_script:'item-category-attributes' }}{% endif %}
+    {% if ui_stock_modal %}{% include 'components/reactive/modal.html' %}{% endif %}
+    {% if ui_password_modal %}{% include 'components/reactive/modal.html' %}{% endif %}
+{% endblock %}
+
+{% block field_sets %}
+    <div class="ui-form-panels"{% if is_popup %} x-init="activeTab = '{{ ui_form_sections.0.key }}'"{% endif %}>
+    {% for section in ui_form_sections %}
+        <section id="{{ section.panel_id }}" role="tabpanel" {% if is_popup %}aria-label="{{ section.label }}"{% else %}aria-labelledby="detail-{{ section.key }}-tab"{% endif %}
+                 x-show="{% if is_popup %}true{% else %}activeTab === '{{ section.key }}'{% endif %}"{% if section.inline or section.narrow %} class="{% if section.inline %}ui-form-inline{% endif %}{% if section.narrow %} ui-form-section-narrow{% endif %}"{% endif %}>
+            {% if is_popup %}<h2 class="ui-form-section-title">{{ section.label }}</h2>{% endif %}
+            {% if section.sidebar_card %}
+                <div class="ui-form-sidebar-layout">
+                    <div class="ui-form-editor">{% include 'components/forms/section_fields.html' %}</div>
+                    {% if section.sidebar_card.stack_id %}{% include 'components/forms/data_card_stack.html' with card=section.sidebar_card %}{% else %}{% include 'components/forms/data_card.html' with card=section.sidebar_card %}{% endif %}
+                </div>
+            {% else %}{% include 'components/forms/section_fields.html' %}{% endif %}
+            {% if section.inline %}{% include section.inline.opts.template with inline_admin_formset=section.inline %}{% endif %}
+        </section>
+    {% endfor %}
+    </div>
+{% endblock %}
+
+{% block inline_field_sets %}{% endblock %}
+
+{% block submit_buttons_bottom %}
+    {% include 'components/forms/admin_actions.html' with panel_keys=ui_form_panel_keys %}
+{% endblock %}

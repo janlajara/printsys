@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 from django.urls import reverse_lazy
 from django.templatetags.static import static
+from django.utils.html import format_html
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -227,12 +228,18 @@ UNFOLD = {
                         "link": reverse_lazy("admin:core_user_changelist"),
                         "permission": lambda request: request.user.is_superuser,
                     },
-                    {
-                        "title": "Inventory",
-                        "icon": "inventory",
-                        "link": reverse_lazy("admin:inventory_item_changelist"),
-                        "permission": lambda request: request.user.is_active,
-                    },
+                ],
+            },
+            {
+                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="inventory-navigation-label">Inventory</span>', 'inventory'),
+                "collapsible": True,
+                "items": [
+                    {"title": "Items", "link": reverse_lazy("admin:inventory_item_changelist"),
+                     "permission": lambda request: request.user.is_active},
+                    {"title": "Suppliers", "link": reverse_lazy("admin:inventory_supplier_changelist"),
+                     "permission": lambda request: request.user.is_active},
+                    {"title": "Settings", "link": reverse_lazy("inventory-settings"),
+                     "permission": lambda request: request.user.is_superuser},
                 ],
             },
         ],
@@ -264,33 +271,6 @@ UNFOLD = {
                 {
                     "title": "Roles",
                     "link": reverse_lazy("admin:core_role_changelist"),
-                    "permission": lambda request: request.user.is_superuser,
-                },
-            ],
-        },
-        {
-            "models": [
-                "inventory.item", "inventory.supplier", "inventory.itemcategory", "inventory.stockmovementpurpose"
-            ],
-            "items": [
-                {
-                    "title": "Items",
-                    "link": reverse_lazy("admin:inventory_item_changelist"),
-                    "permission": lambda request: request.user.has_module_perms('inventory'),
-                },
-                {
-                    "title": "Suppliers",
-                    "link": reverse_lazy("admin:inventory_supplier_changelist"),
-                    "permission": lambda request: request.user.has_module_perms('inventory'),
-                },
-                {
-                    "title": "Item Categories",
-                    "link": reverse_lazy("admin:inventory_itemcategory_changelist"),
-                    "permission": lambda request: request.user.is_superuser,
-                },
-                {
-                    "title": "Stock Action Purpose",
-                    "link": reverse_lazy("admin:inventory_stockmovementpurpose_changelist"),
                     "permission": lambda request: request.user.is_superuser,
                 },
             ],

@@ -2,7 +2,7 @@ import inflect
 
 from core.utils import pluralize_uom
 
-from django.db import models
+from django.db import models, transaction
 from django.db.models import (
     Sum, F, Case, When, IntegerField, DecimalField, 
     CharField, Avg, Count, Q, Subquery, OuterRef
@@ -77,11 +77,16 @@ class Supplier(models.Model):
     
     def items_summary(self):
         """
-        Returns all items provided by the supplier
-        """        
+        Return supplied quantities, historical purchase worth and latest item prices.
+
+        Prices are per recorded unit (pack or individual), so purchase worth is
+        quantity * unit_price without multiplying by the pack size again.
+        """
+        latest_prices = self.movements.filter(item_id=OuterRef('item__id'))
         summary = (
             self.movements.filter(movement_type='DEPOSIT', supplier__id=self.pk)
-            .values('item__name', 'item__attributes', 'item__id')
+            .values('item__name', 'item__attributes', 'item__id',
+                    'item__individual_uom', 'item__pack_uom', 'item__pack_quantity')
             .annotate(
                 total=Sum(
                     Case(
@@ -90,7 +95,14 @@ class Supplier(models.Model):
                         output_field=IntegerField(),
                     )
                 ),
-                latest_price=Subquery(StockMovement.Query.latest_price(self.movements))
+                latest_price=Subquery(
+                    StockMovement.Query.latest_price(latest_prices)
+                ),
+                total_worth=Sum(
+                    F('quantity') * F('unit_price'),
+                    output_field=DecimalField(max_digits=24, decimal_places=2),
+                ),
+                missing_prices=Count('pk', filter=Q(unit_price__isnull=True)),
             )
             .order_by('item__name')
         )
@@ -224,16 +236,17 @@ class Item(models.Model):
         )
         return summary
 
-    def deposit(self, quantity, user, is_packed=False, supplier=None, remarks='', purpose=None, unit_price=None):
+    def deposit(self, quantity, user, is_packed=False, supplier=None, remarks='', purpose=None, unit_price=None, timestamp=None):
         """
         Add stock. If packed, quantity is multiplied by pack_quantity.
         """
         if quantity <= 0:
             raise ValidationError("Deposit quantity must be positive.")
 
-        StockMovement.objects.create(
+        return StockMovement.objects.create(
             item=self,
             user=user,
+            timestamp=timestamp or timezone.now(),
             movement_type=StockMovement.DEPOSIT,
             quantity=quantity,
             is_packed=is_packed,
@@ -244,20 +257,23 @@ class Item(models.Model):
             unit_price=unit_price
         )
 
-    def withdraw(self, quantity, user, is_packed=False, remarks='', purpose=None):
+    @transaction.atomic
+    def withdraw(self, quantity, user, is_packed=False, remarks='', purpose=None, timestamp=None):
         """
         Withdraw stock. If packed, quantity is multiplied by pack_quantity.
         """
         if quantity <= 0:
             raise ValidationError("Withdraw quantity must be positive.")
 
+        Item.objects.select_for_update().get(pk=self.pk)
         units_to_withdraw = quantity * self.pack_quantity if is_packed else quantity
         if units_to_withdraw > self.current_quantity:
             raise ValidationError("Insufficient stock to withdraw.")
 
-        StockMovement.objects.create(
+        return StockMovement.objects.create(
             item=self,
             user=user,
+            timestamp=timestamp or timezone.now(),
             movement_type=StockMovement.WITHDRAW,
             quantity=quantity,
             is_packed=is_packed,
@@ -280,7 +296,17 @@ class StockMovementPurpose(models.Model):
         return self.name
     
 
+class ActiveMovementManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_deleted=False)
+
+
 class StockMovement(models.Model):
+    objects = ActiveMovementManager()
+    all_objects = models.Manager()
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    revision = models.PositiveIntegerField(default=0)
+
 
     class Query:
         TOTAL_WITHDRAW_MOVEMENT = Count("id", filter=Q(movement_type="WITHDRAW"))
@@ -340,7 +366,7 @@ class StockMovement(models.Model):
                         )
                     )
                 )
-                .order_by('-timestamp')                # newest record first
+                .order_by('-timestamp', '-pk')         # newest record first, including ties
                 .values('computed_unit_price')[:1]
             )
             
@@ -383,15 +409,51 @@ class StockMovement(models.Model):
         related_name='stock_movements',
         help_text="User who facilitated this stock movement."
     )
-    unit_price = models.DecimalField(decimal_places=2, max_digits=12, null=True, blank=True)
+    unit_price = models.DecimalField(decimal_places=10, max_digits=20, null=True, blank=True)
 
     class Meta:
-        ordering = ['-timestamp']
+        ordering = ['-timestamp', '-pk']
+        base_manager_name = 'all_objects'
+        default_manager_name = 'objects'
 
     def __str__(self):
         unit_type = self.item.pack_uom if self.is_packed else self.item.individual_uom
         supplier_info = f" from {self.supplier.name}" if self.supplier else ""
         return f"{self.movement_type} {self.quantity} {unit_type} of {self.item.name}{supplier_info}"
+
+    @property
+    def signed_units(self):
+        return self.quantity_in_individual_units * (1 if self.movement_type == self.DEPOSIT else -1)
+
+    def audit_snapshot(self):
+        return {
+            'id': self.pk, 'item_id': self.item_id, 'item': str(self.item),
+            'timestamp': self.timestamp.isoformat(), 'movement_type': self.movement_type,
+            'quantity': self.quantity, 'is_packed': self.is_packed, 'pack_quantity': self.pack_quantity, 'item_pack_quantity': self.item.pack_quantity,
+            'pack_unit': self.item.pack_uom or '', 'individual_unit': self.item.individual_uom,
+            'unit_price': str(self.unit_price) if self.unit_price is not None else None,
+            'supplier_id': self.supplier_id, 'supplier': str(self.supplier) if self.supplier_id else '',
+            'purpose_id': self.purpose_id, 'purpose': str(self.purpose) if self.purpose_id else '',
+            'user_id': self.user_id, 'recorded_by': (self.user.get_full_name() or self.user.get_username()) if self.user_id else '',
+            'remarks': self.remarks, 'is_deleted': self.is_deleted,
+        }
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            return super().save(*args, **kwargs)
+        # Creation and its audit event must commit together. Existing rows are
+        # corrected through the locked history service, which records both states.
+        with transaction.atomic():
+            Item.objects.select_for_update().get(pk=self.item_id)
+            before = self.item.current_quantity
+            result = super().save(*args, **kwargs)
+            MovementAudit.objects.create(
+                movement=self, kind='created', actor=self.user,
+                actor_name=(self.user.get_full_name() or self.user.get_username()) if self.user_id else 'Unknown',
+                after=self.audit_snapshot(), reason='Initial entry.',
+                stock_before=before, stock_after=self.item.current_quantity,
+            )
+            return result
 
     @property
     def quantity_in_individual_units(self):
@@ -454,3 +516,24 @@ class StockMovement(models.Model):
             )
             .order_by('item__name')
         )
+
+
+class MovementAudit(models.Model):
+    movement = models.ForeignKey(StockMovement, null=True, on_delete=models.SET_NULL, related_name='audit_events')
+    kind = models.CharField(max_length=12, choices=[('created', 'Created'), ('corrected', 'Corrected'), ('deleted', 'Deleted')])
+    actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL, related_name='+')
+    actor_name = models.CharField(max_length=255)
+    changed_at = models.DateTimeField(default=timezone.now)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    reason = models.TextField()
+    stock_before = models.BigIntegerField(null=True)
+    stock_after = models.BigIntegerField(null=True)
+
+    class Meta:
+        ordering = ['-changed_at', '-pk']
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError('Audit events cannot be edited.')
+        return super().save(*args, **kwargs)

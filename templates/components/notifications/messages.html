@@ -1,0 +1,17 @@
+{% for message in messages %}
+    {% if message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}
+        <span hidden data-ui-toast-message>{{ message|striptags }}</span>
+    {% else %}
+        <div class="mb-4">
+            {% if message.level == DEFAULT_MESSAGE_LEVELS.INFO %}
+                {% include 'unfold/helpers/messages/info.html' with message=message %}
+            {% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}
+                {% include 'unfold/helpers/messages/warning.html' with message=message %}
+            {% elif message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+                {% include 'unfold/helpers/messages/error.html' with message=message %}
+            {% else %}
+                {% include 'unfold/helpers/messages/debug.html' with message=message %}
+            {% endif %}
+        </div>
+    {% endif %}
+{% endfor %}

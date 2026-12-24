@@ -1,0 +1,6 @@
+{% extends 'admin/submit_line.html' %}
+{% block submit-row %}
+    {% if change and not is_popup %}
+        {% include 'components/forms/admin_submit_line.html' with omit_submit_row_id=True %}
+    {% else %}{{ block.super }}{% endif %}
+{% endblock %}

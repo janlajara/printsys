@@ -1,0 +1,7 @@
+<section class="ui-reactive" x-data="reactiveRegion" data-error-message="The table could not be updated. Please try again."
+         hx-sync="this:replace" hx-history="false" x-bind:aria-busy="busy ? 'true' : 'false'"
+         x-on:htmx:before-request.camel="begin($event)" x-on:htmx:after-request.camel="finish($event)"
+         x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'">
+    {% include 'components/reactive/request_error.html' %}
+    {% include 'components/reactive/data_table.html' %}
+</section>
