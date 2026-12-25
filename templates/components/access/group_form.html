@@ -1,0 +1,9 @@
+{% extends 'components/forms/change_form.html' %}
+{% block page_tabs %}{% endblock %}
+{% block field_sets %}
+<div class="ui-access-columns">
+    <div>{% for fieldset in adminform %}{% if fieldset.name != 'Assigned roles' %}{% include 'components/forms/admin_fieldset.html' with layout='stacked' hide_legend=True %}{% endif %}{% endfor %}</div>
+    <aside>{% for fieldset in adminform %}{% if fieldset.name == 'Assigned roles' %}{% include 'components/forms/admin_fieldset.html' with layout='stacked' hide_legend=True %}{% endif %}{% endfor %}</aside>
+</div>
+{% endblock %}
+{% block form_before %}{{ block.super }}{% include 'components/reactive/modal.html' %}{% endblock %}

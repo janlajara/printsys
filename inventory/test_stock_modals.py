@@ -38,6 +38,19 @@ class StockModalTests(TestCase):
         self.assertContains(detail, 'id="ui-modal"', count=1)
         self.assertContains(detail, 'hx-target="#ui-modal-body"', count=2)
 
+    def test_unpacked_item_disables_pack_quantity_in_both_modals(self):
+        self.item.pack_uom = ''
+        self.item.save(update_fields=['pack_uom'])
+        for url in (self.deposit, self.withdraw):
+            response = self.client.get(url, HTTP_HX_REQUEST='true')
+            form = response.context['form']
+            self.assertTrue(form.fields['pack_quantity'].disabled)
+            self.assertIn('disabled', str(form['pack_quantity']))
+        response = self.client.post(self.deposit, self.data | {'individual_quantity': 3, 'price_unit': 'individual'}, HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.item.current_quantity, 3)
+        self.assertFalse(self.item.movements.filter(is_packed=True).exists())
+
     def test_pack_price_mixed_units_and_out_of_band_stock_card(self):
         response = self.client.post(self.deposit, self.data, HTTP_HX_REQUEST='true')
         self.assertEqual(response.status_code, 200)

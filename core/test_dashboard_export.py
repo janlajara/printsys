@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 import re
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -16,6 +17,7 @@ class DashboardExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = get_user_model().objects.create_user(username='export-test', password='test-pass')
+        grant_inventory_read(cls.user)
         cls.start = timezone.localdate() - timedelta(days=30)
         cls.end = timezone.localdate() - timedelta(days=2)
         cls.paper = ItemCategory.objects.create(name='Paper')

@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 from django import forms
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -14,7 +15,9 @@ class ItemUserFormTests(TestCase):
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='form-admin', password='test-pass')
         cls.user = get_user_model().objects.create_user(username='form-user', password='old-test-password')
+        grant_inventory_read(cls.user)
         cls.viewer = get_user_model().objects.create_user(username='form-viewer', password='test-pass')
+        grant_inventory_read(cls.viewer)
         cls.role = Role.objects.create(name='Operator')
         cls.category = ItemCategory.objects.create(name='Paper', attributes=['Brand', 'Size'])
         cls.plain = ItemCategory.objects.create(name='No attributes')
@@ -80,9 +83,11 @@ class ItemUserFormTests(TestCase):
         self.assertNotContains(item, reverse('admin:inventory_item_history', args=[self.item.pk]))
         self.assertNotContains(item, reverse('admin:inventory_item_add'))
         user = self.client.get(self.user_url)
-        self.assertContains(user, 'Personal info')
+        self.assertNotContains(user, '>Personal info</a>')
+        self.assertContains(user, 'First name')
+        self.assertContains(user, 'Last name')
         self.assertContains(user, 'Microsoft SSO')
-        self.assertContains(user, 'selectfilter')
+        self.assertContains(user, 'data-relationship-picker')
         self.assertNotContains(user, reverse('admin:core_user_history', args=[self.user.pk]))
         self.assertNotContains(user, reverse('admin:core_user_add'))
 
@@ -140,12 +145,12 @@ class ItemUserFormTests(TestCase):
         self.assertEqual(self.sso.microsoft_id, 'test-provider-id')
         self.assertEqual(self.sso.locale, 'en-PH')
 
-    def test_errors_select_the_personal_info_tab(self):
+    def test_personal_field_errors_select_the_combined_account_tab(self):
         data = self.user_data()
         data['first_name'] = 'A' * 151
         response = self.client.post(self.user_url, data)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'data-error-tab="personal-info"')
+        self.assertContains(response, 'data-error-tab="account-settings"')
         self.assertContains(response, 'ui-form-errors')
 
     def test_sso_inline_validation_selects_its_tab(self):

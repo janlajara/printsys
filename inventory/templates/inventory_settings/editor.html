@@ -1,4 +1,5 @@
 <section data-modal-title="{{ title }}">
+    {% if readonly %}<dl class="ui-movement-details">{% for field in form %}<div><dt>{{ field.label }}</dt><dd>{{ field.value|default:'—' }}</dd></div>{% endfor %}</dl><div class="ui-actions ui-modal-actions"><a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Close</a></div>{% else %}
     <form method="post" action="{{ action_url }}"{% if partial %} hx-post="{{ action_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
         {% csrf_token %}
         {% if delete_confirmation %}
@@ -23,5 +24,5 @@
         {% else %}
             {% include 'components/forms/modal_actions.html' with submit_label='Save' submit_variant='primary' %}
         {% endif %}
-    </form>
+    </form>{% endif %}
 </section>

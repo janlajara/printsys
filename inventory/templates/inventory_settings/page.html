@@ -18,15 +18,15 @@
     <div class="ui-settings-layout"><div class="ui-settings-column">
     <section id="settings-categories" class="ui-settings-section" role="tabpanel" aria-labelledby="inventory-settings-settings-categories-tab" x-show="activeTab === 'settings-categories'" x-cloak>
         <div class="ui-panel-heading"><div><p class="ui-muted">Organize items in your inventory.</p></div>
-            <a class="ui-button ui-button-primary" href="{{ add_category_url }}" data-ui-state-link
-               hx-get="{{ add_category_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
+            {% if can_write_settings %}<a class="ui-button ui-button-primary" href="{{ add_category_url }}" data-ui-state-link
+               hx-get="{{ add_category_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>{% endif %}
         </div>
         {% include 'components/reactive/table_region.html' with table=categories_table %}
     </section>
     <section id="settings-purposes" class="ui-settings-section" role="tabpanel" aria-labelledby="inventory-settings-settings-purposes-tab" x-show="activeTab === 'settings-purposes'" x-cloak>
         <div class="ui-panel-heading"><div><p class="ui-muted">Define reasons for deposits and withdrawals.</p></div>
-            <a class="ui-button ui-button-primary" href="{{ add_purpose_url }}" data-ui-state-link
-               hx-get="{{ add_purpose_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>
+            {% if can_write_settings %}<a class="ui-button ui-button-primary" href="{{ add_purpose_url }}" data-ui-state-link
+               hx-get="{{ add_purpose_url }}" hx-target="#ui-modal-body" hx-sync="#ui-modal:replace" hx-swap="innerHTML" hx-push-url="false">Add</a>{% endif %}
         </div>
         {% include 'components/reactive/table_region.html' with table=purposes_table %}
     </section>

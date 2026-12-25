@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 from decimal import Decimal
 
 from django.test import TestCase
@@ -21,6 +22,7 @@ class InventoryModelTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(username="tester", password="testpass123")
+        grant_inventory_read(cls.user)
 
         cls.supplier = Supplier.objects.create(
             name="Acme Supplies",

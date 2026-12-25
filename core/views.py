@@ -5,6 +5,8 @@ from urllib.parse import urlencode, urlsplit
 from django.contrib import admin
 from django.shortcuts import render
 from django.http import FileResponse
+from django.core.exceptions import PermissionDenied
+from core.access import allowed
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
@@ -15,8 +17,8 @@ from inventory.reporting import build_report
 from inventory.report_pdf import report_pdf
 
 
-def export_context(filters):
-    report = build_report(filters)
+def export_context(filters, include_suppliers=True):
+    report = build_report(filters, include_suppliers=include_suppliers)
     count = len(report['pages'])
     number = min(filters.get('export_page') or 1, count)
     params = {'start_date': filters['start_date'].isoformat(), 'end_date': filters['end_date'].isoformat(),
@@ -42,6 +44,11 @@ def export_context(filters):
 @reactive_admin_view
 @require_GET
 def dashboard(request):
+    if not allowed(request.user, 'stock_history'):
+        if request.GET.get('panel') or request.GET.get('mode') == 'export':
+            raise PermissionDenied
+        return render(request, 'dashboard/restricted.html', {
+            **admin.site.each_context(request), 'title': 'Dashboard'})
     form = DashboardFilterForm(request.GET)
     context = {**admin.site.each_context(request), 'title': 'Dashboard', 'filter_form': form}
     is_partial = (request.headers.get('HX-Request') == 'true'
@@ -61,7 +68,7 @@ def dashboard(request):
                 'message': 'This report section is not available. Please refresh the dashboard.'
             }, status=400)
         if form.cleaned_data.get('mode') == 'export':
-            context.update(export_context(form.cleaned_data))
+            context.update(export_context(form.cleaned_data, include_suppliers=allowed(request.user, 'suppliers')))
             template = 'dashboard/export.html'
         else:
             context.update(dashboard_context(form.cleaned_data, panel=panel))
@@ -90,10 +97,12 @@ def dashboard(request):
 @reactive_admin_view
 @require_GET
 def dashboard_pdf(request):
+    if not allowed(request.user, 'stock_history'):
+        raise PermissionDenied
     form = DashboardFilterForm(request.GET)
     if not form.is_valid():
         return render(request, 'components/reactive/form_errors.html', {'form': form}, status=400)
-    report = build_report(form.cleaned_data)
+    report = build_report(form.cleaned_data, include_suppliers=allowed(request.user, 'suppliers'))
     output = SpooledTemporaryFile(max_size=4 * 1024 * 1024, mode='w+b')
     try:
         report_pdf(report, output)

@@ -3,6 +3,7 @@
     <div class="ui-record-header">
         <div class="ui-record-identity">
             <h1 id="model-record-title" class="ui-record-title">{{ original }}</h1>
+            {% if ui_user_access %}<div class="ui-access-account"><span>{{ ui_access_saved.username }} · {{ ui_access_saved.email }}</span><span class="ui-access-pill">{% if ui_access_saved.is_active %}Active{% else %}Inactive{% endif %}</span></div>{% endif %}
             {% if ui_title_actions %}{% include 'components/forms/detail_actions.html' %}{% endif %}
         </div>
         {% detail_save %}

@@ -36,6 +36,7 @@ from unfold.contrib.forms.widgets import ArrayWidget
 
 
 from core.admin import KeyValueFieldWidget, BaseAdmin
+from core.access import allowed
 from core.admin_tables import ReactiveAdminTableMixin
 from core.admin_forms import DetailFormMixin, configure_detail_form
 from .models import Item, ItemCategory, StockMovement, Supplier, StockMovementPurpose
@@ -71,7 +72,7 @@ class WithdrawForm(forms.Form):
         self.item = item
         self.order_fields(['current_quantity', 'timestamp', 'pack_quantity', 'individual_quantity', 'purpose', 'supplier', 'unit_price', 'price_unit', 'remarks'])
         for field in self.fields.values():
-            field.widget.attrs["class"] = "ui-input"
+            field.widget.attrs["class"] = (field.widget.attrs.get("class", "") + " ui-input").strip()
         self.fields["remarks"].widget.attrs["rows"] = 2
         if item:
             self.fields['individual_quantity'].widget.attrs['suffix'] = item.individual_uom
@@ -121,7 +122,7 @@ class StockMovementInline(TabularInline):
     can_delete = False
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active
+        return allowed(request.user, 'stock_history')
 
     def has_add_permission(self, request, obj=None):
         return False
@@ -155,7 +156,7 @@ class SupplierItemInline(NonrelatedTabularInline):
         return False
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active
+        return allowed(request.user, 'items') and allowed(request.user, 'suppliers') and allowed(request.user, 'stock_history')
     
     def get_form_queryset(self, obj):
         return Item.objects.none()
@@ -256,7 +257,7 @@ class ItemSupplierInline(NonrelatedTabularInline):
         return False
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_active
+        return allowed(request.user, 'items') and allowed(request.user, 'suppliers') and allowed(request.user, 'stock_history')
     
     def get_form_queryset(self, obj):
         return Supplier.objects.none()
@@ -389,11 +390,11 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
             # Validation may mutate the bound instance. Current stock must use
             # the saved unit/pack configuration until the form saves successfully.
             stock_item = (self.get_object(request, str(obj.pk)) or obj) if request.method == 'POST' else obj
-            context['ui_sidebar_cards'] = {'general': self.stock_card(stock_item)}
+            context['ui_sidebar_cards'] = {'general': self.stock_card(stock_item, request)}
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     @staticmethod
-    def stock_card(stock_item):
+    def stock_card(stock_item, request=None):
         total = stock_item.current_quantity
         stats = []
         if stock_item.pack_uom and stock_item.pack_quantity > 1:
@@ -407,10 +408,10 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
             stats = [{'label': 'Individual units', 'value': f'{total:,}', 'unit': p.plural(stock_item.individual_uom, total)}]
             footer = 'This item is tracked in individual units.'
         return {'id': 'item-stock-card', 'title': 'Current stock', 'stats': stats, 'footer': footer,
-                'combined': True, 'stack_id': 'item-data-cards', 'related_cards': [ItemAdmin.latest_price_card(stock_item)]}
+                'combined': True, 'stack_id': 'item-data-cards', 'related_cards': [ItemAdmin.latest_price_card(stock_item, request)] if request is None or allowed(request.user, 'stock_history') else []}
 
     @staticmethod
-    def latest_price_card(item):
+    def latest_price_card(item, request=None):
         from inventory.movement_history import price_text
         card = {'id': 'item-latest-price-card', 'title': 'Latest price', 'stats': []}
         latest = StockMovement.objects.filter(item=item, movement_type=StockMovement.DEPOSIT,
@@ -427,8 +428,8 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         card['stats'] = [stat]
         card['details'] = [
             {'label': 'Price as of', 'value': timezone.localtime(latest.timestamp).strftime('%d %b %Y, %I:%M %p')},
-            {'label': 'Supplier', 'value': str(latest.supplier) if latest.supplier_id else 'Not recorded',
-             'url': reverse('admin:inventory_supplier_change', args=[latest.supplier_id]) if latest.supplier_id else None},
+            {'label': 'Supplier', 'value': (str(latest.supplier) if latest.supplier_id else 'Not recorded') if request is None or allowed(request.user, 'suppliers') else 'Restricted',
+             'url': reverse('admin:inventory_supplier_change', args=[latest.supplier_id]) if latest.supplier_id and (request is None or allowed(request.user, 'suppliers')) else None},
         ]
         return card
 
@@ -445,6 +446,8 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
                      name='inventory_item_suppliers')] + urls
 
     def stock_history_view(self, request, object_id):
+        if not allowed(request.user, 'stock_history'):
+            raise PermissionDenied
         from inventory.movement_history import history_context
         item = self.get_object(request, object_id)
         if item is None:
@@ -469,7 +472,9 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         item = self.get_object(request, object_id)
         if item is None:
             raise Http404
-        if not self.has_view_or_change_permission(request, item) or (mode != 'view' and not request.user.is_superuser):
+        if (not self.has_view_or_change_permission(request, item) or not allowed(request.user, 'stock_history')
+                or (mode == 'edit' and not allowed(request.user, 'stock_history', True))
+                or (mode == 'delete' and not request.user.is_superuser)):
             raise PermissionDenied
         record = get_object_or_404(StockMovement.all_objects.select_related('item', 'user', 'supplier', 'purpose'), pk=record_id, item=item)
         partial = request.headers.get('HX-Request') == 'true'
@@ -490,7 +495,7 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
                     saved = False
                 if saved:
                     if partial:
-                        response = render(request, 'item/stock_action_success.html', {'card': self.stock_card(item)})
+                        response = render(request, 'item/stock_action_success.html', {'card': self.stock_card(item, request)})
                         response['HX-Trigger-After-Swap'] = json.dumps({
                             'ui-modal-saved': {'modalId': 'ui-modal'}, 'ui-stock-updated': {},
                             'ui-toast': {'title': 'Movement deleted' if mode == 'delete' else 'Movement saved',
@@ -507,7 +512,8 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
             **self.admin_site.each_context(request), 'title': 'Deleted movement' if record.is_deleted else ('Correct movement' if mode == 'edit' else 'Delete movement?' if mode == 'delete' else 'Movement details'),
             'item': item, 'record': record, 'mode': mode, 'partial': partial, 'form': form,
             'values': snapshot_values(record.audit_snapshot()), 'events': events,
-            'can_correct': request.user.is_superuser and not record.is_deleted,
+            'can_correct': allowed(request.user, 'stock_history', True) and not record.is_deleted,
+            'can_delete_movement': request.user.is_superuser and not record.is_deleted,
             'edit_url': reverse('admin:inventory_item_movement', args=[item.pk, record.pk, 'edit']),
             'delete_url': reverse('admin:inventory_item_movement', args=[item.pk, record.pk, 'delete']),
             'action_url': request.get_full_path(), 'cancel_url': cancel_url,
@@ -526,6 +532,8 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         return response
 
     def suppliers_view(self, request, object_id):
+        if not allowed(request.user, 'suppliers') or not allowed(request.user, 'stock_history'):
+            raise PermissionDenied
         item = self.get_object(request, object_id)
         if item is None:
             raise Http404
@@ -541,7 +549,7 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
 
     def get_inlines(self, request, obj):
         if obj:
-            return [StockMovementInline, ItemSupplierInline]
+            return ([StockMovementInline] if allowed(request.user, 'stock_history') else []) + ([ItemSupplierInline] if allowed(request.user, 'suppliers') and allowed(request.user, 'stock_history') else [])
         return []
 
     def get_fieldsets(self, request, obj=None):
@@ -596,7 +604,7 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         description="Deposit",
         url_path="deposit",
         attrs={"target": "_self", "style": "color: var(--color-green-400)"},
-        permissions=["change"]
+        permissions=["stock_action"]
     )
     def deposit(self, request, object_id):
         return self.stock_action(request, object_id, 'Deposit')
@@ -605,10 +613,13 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         description="Withdraw",
         url_path="withdraw",
         attrs={"target": "_self", "style": "color: var(--color-red-400)"},
-        permissions=["change"]
+        permissions=["stock_action"]
     )
     def withdraw(self, request, object_id):
         return self.stock_action(request, object_id, 'Withdraw')
+
+    def has_stock_action_permission(self, request, obj=None):
+        return allowed(request.user, 'stock_actions')
 
     def stock_action(self, request, object_id, action):
         if request.method not in ('GET', 'POST'):
@@ -616,8 +627,13 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
         item = self.get_object(request, object_id)
         if item is None:
             raise Http404
-        if not self.has_change_permission(request, item):
+        if not allowed(request.user, 'stock_actions') or (request.method == 'POST' and not allowed(request.user, 'stock_actions', True)):
             raise PermissionDenied
+        if not allowed(request.user, 'stock_actions', True):
+            context = {**self.admin_site.each_context(request), 'object': item, 'title': action + ' stock',
+                       'partial': request.headers.get('HX-Request') == 'true',
+                       'cancel_url': reverse('admin:inventory_item_change', args=[item.pk])}
+            return render(request, 'item/stock_action_readonly_editor.html' if context['partial'] else 'item/stock_action_readonly.html', context)
         partial = request.headers.get('HX-Request') == 'true'
         form_class = DepositForm if action == 'Deposit' else WithdrawForm
         form = form_class(request.POST if request.method == 'POST' else None, item=item, auto_id='id_stock_%s')
@@ -655,7 +671,7 @@ class ItemAdmin(DetailFormMixin, ReactiveAdminTableMixin, BaseAdmin):
                     else:
                         if partial:
                             response = render(request, 'item/stock_action_success.html', {
-                                'card': self.stock_card(item), 'action': action,
+                                'card': self.stock_card(item, request), 'action': action,
                             })
                             response['HX-Trigger-After-Swap'] = json.dumps({
                                 'ui-modal-saved': {'modalId': 'ui-modal'},
@@ -710,6 +726,8 @@ class SupplierAdmin(ReactiveAdminTableMixin, BaseAdmin):
                      name='inventory_supplier_items')] + super().get_urls()
 
     def items_view(self, request, object_id):
+        if not allowed(request.user, 'items') or not allowed(request.user, 'stock_history'):
+            raise PermissionDenied
         supplier = self.get_object(request, object_id)
         if supplier is None:
             raise Http404
@@ -726,25 +744,12 @@ class SupplierAdmin(ReactiveAdminTableMixin, BaseAdmin):
 
     def get_inlines(self, request, obj):
         if obj:
-            return [SupplierItemInline]
+            return [SupplierItemInline] if allowed(request.user, 'items') and allowed(request.user, 'stock_history') else []
         return []
 
 
 class InventorySettingsAdmin(BaseAdmin):
-    def has_module_permission(self, request):
-        return request.user.is_active and request.user.is_superuser
-
-    def has_view_permission(self, request, obj=None):
-        return self.has_module_permission(request)
-
-    def has_add_permission(self, request):
-        return self.has_module_permission(request)
-
-    def has_change_permission(self, request, obj=None):
-        return self.has_module_permission(request)
-
-    def has_delete_permission(self, request, obj=None):
-        return self.has_module_permission(request)
+    pass
 
 
 @admin.register(ItemCategory)

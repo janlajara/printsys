@@ -55,6 +55,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'core.middleware.AccessCacheMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -162,6 +163,11 @@ AUTH_USER_MODEL = 'core.User'
 
 APP_NAME = "Printsys"
 
+def can_access(request, area):
+    from core.access import allowed
+    return allowed(request.user, area)
+
+
 UNFOLD = {
     "SITE_TITLE": APP_NAME,
     "SITE_HEADER": APP_NAME,
@@ -222,24 +228,27 @@ UNFOLD = {
                         "link": reverse_lazy("admin:index"),
                         #"permission": lambda request: request.user.is_superuser,
                     },
-                    {
-                        "title": "Users",
-                        "icon": "people",
-                        "link": reverse_lazy("admin:core_user_changelist"),
-                        "permission": lambda request: request.user.is_superuser,
-                    },
                 ],
             },
             {
-                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="inventory-navigation-label">Inventory</span>', 'inventory'),
+                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="ui-navigation-group-label">Inventory</span>', 'inventory'),
                 "collapsible": True,
                 "items": [
                     {"title": "Items", "link": reverse_lazy("admin:inventory_item_changelist"),
-                     "permission": lambda request: request.user.is_active},
+                     "permission": lambda request: can_access(request, "items")},
                     {"title": "Suppliers", "link": reverse_lazy("admin:inventory_supplier_changelist"),
-                     "permission": lambda request: request.user.is_active},
+                     "permission": lambda request: can_access(request, "suppliers")},
                     {"title": "Settings", "link": reverse_lazy("inventory-settings"),
-                     "permission": lambda request: request.user.is_superuser},
+                     "permission": lambda request: can_access(request, "inventory_settings")},
+                ],
+            },
+            {
+                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="ui-navigation-group-label">Admin</span>', 'admin_panel_settings'),
+                "collapsible": True,
+                "items": [
+                    {"title": "Access Management", "link": reverse_lazy("access-management"),
+                     "permission": lambda request: any(can_access(request, key) for key in ("users", "groups", "roles")),
+                     "active": lambda request: request.path.startswith(("/admin/access-management/", "/admin/core/user/", "/admin/auth/group/", "/admin/core/role/"))},
                 ],
             },
         ],
@@ -258,23 +267,7 @@ UNFOLD = {
                 }
             ]
         },
-        {
-            "models": [
-                "core.user", "core.role"
-            ],
-            "items": [
-                {
-                    "title": "Users",
-                    "link": reverse_lazy("admin:core_user_changelist"),
-                    "permission": lambda request: request.user.is_superuser,
-                },
-                {
-                    "title": "Roles",
-                    "link": reverse_lazy("admin:core_role_changelist"),
-                    "permission": lambda request: request.user.is_superuser,
-                },
-            ],
-        },
+
     ],
 }
 

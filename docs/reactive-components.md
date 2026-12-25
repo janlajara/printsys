@@ -192,8 +192,18 @@ for named fieldset tabs, `ui_wide_fields` for full-width controls, and
 fields and their normal permissions. Validation selects the tab with errors.
 Popups retain their native save handshake and expose all sections.
 
-The User layout preserves Django's role chooser and the SSO package's registered
-User admin subclass. Password changes use the reusable dialog and delegate to
+The User layout preserves the SSO package's registered User admin subclass and
+uses the shared relationship picker for direct roles and group membership. The
+Access tab uses two equal desktop columns: Groups and a bordered Roles section
+with Direct roles above Inherited roles on the left, and a separate bordered
+Effective access section on the right. Only granted areas appear, with an empty
+state when none apply. `core/user_access.js` listens to the shared pickers’ native
+change events and previews pending inherited roles and permissions through a
+superuser-only read-only endpoint. Preview responses never save assignments;
+aborted/stale responses cannot overwrite newer selections. Editable group and role fields use
+full-width searchable chips to assign existing records. Groups and Direct roles
+open their selector by clicking the field or the plus button inside its right edge;
+the same native button supports keyboard access. Password changes use the reusable dialog and delegate to
 Django's native password view for validation, audit logging and session updates;
 ordinary navigation still has a full-page fallback. SSO metadata retains its
 readonly fields and native inline validation. Both create and detail pages have
@@ -203,9 +213,8 @@ Item category changes rebuild attribute inputs from escaped JSON metadata with
 `core/item_form.js`, retaining values for shared keys. Bound forms use the posted
 category when displaying validation errors. The read-only Suppliers summary
 uses the shared paginated table, fixed widths, spinner and pack/unit equivalents.
-Its fragment endpoint preserves unsaved Item fields. Stock History retains its
-native editable inline and permission checks; Save remains available for its
-editable forms.
+Its fragment endpoint preserves unsaved Item fields. Stock History uses a read-only register with audited correction dialogs.
+Stock History write permits corrections; voiding remains superuser-only.
 Set `ui_title_actions` to place native detail actions beside the record heading
 instead of in the tab row. `ui_action_variants` maps action URL suffixes to shared
 button variants. Item uses `deposit` and `withdraw`, with Tailwind green/red theme
@@ -252,9 +261,9 @@ bulk-action POSTs retain their usual admin behavior.
 
 Inventory is a collapsible sidebar group with text-only Items, Suppliers, and
 Settings links. The old navigation tabs between inventory models are removed;
-individual record tabs (such as a supplier's Item tab) remain. Settings is visible
-only to active superusers. Its page, fragment endpoints, create/edit/delete
-operations, and the legacy category/purpose admin routes all enforce that access.
+individual record tabs (such as a supplier's Item tab) remain. Settings requires Inventory settings read. Its page and table fragments permit
+read-only viewing, create/edit operations require write, and deletion remains
+superuser-only. Legacy category/purpose admin routes enforce the same policy.
 
 Inventory Settings combines Item Categories and Stock Action Purpose. Each section
 uses the shared table with its own sorting, pagination, spinner, and page size.
@@ -418,8 +427,56 @@ below. The shared page container uses the available width rather than breakpoint
 max-widths, so Items, Suppliers, Dashboard, and Settings retain the same edges.
 Internal card padding and intentionally narrow editor forms remain component rules.
 
-Users and Roles lists use the reactive admin table adapter. Their navigation links
-use the shared tab styling in `navigation_tabs` mode, with `aria-current` for the
-active page. User detail Account settings and Personal info sections opt into
-`ui_narrow_form_sections`, rendering at two-thirds width above 1000px and full
-width below that breakpoint. Create pages retain their current form width.
+Users, Groups and Roles lists share Admin → Access Management. Permission-filtered
+navigation tabs use the shared tab component and reactive admin table adapter.
+Each tab uses the Inventory settings bordered section and table header with Add;
+the table occupies the left two-thirds above 1000px and full width below it.
+Canonical tab URLs retain search, sorting and pagination; legacy list links redirect
+to the matching tab. Detail and create forms retain their existing routes.
+Inventory and Admin share the same submenu styling and highlight only the
+current page. User detail combines account and personal fields in Account
+settings with First name and Last name first; Account settings uses two-thirds
+width above 1000px. Access fills the content width with two equal columns,
+stacking below 1000px. Group and role assignment fields fill their column. Unfold switches retain their native track
+and thumb geometry; square sizing applies only to ordinary checkboxes.
+Create pages retain their current form width.
+
+
+## Admin access forms and reusable relationship picker
+
+Admin is the last sidebar group and contains Access Management, whose Users,
+Groups and Roles tabs are permission-filtered. Groups use a two-thirds editor/member field and one-third role sidebar;
+Role details use the left two-thirds for metadata and the bordered permission
+matrix. Both stack to full width on narrow screens. Save stays in the heading;
+Delete group/role stays in the footer and uses the shared confirmation dialog.
+
+`RelationshipPicker(collection, mode)` in `core/access_forms.py` provides compact
+lists with a Manage dialog and searchable chips for users, groups and roles.
+Group Members uses the same full-width chips and field-click selector as User
+Groups and Direct roles, configured with `RelationshipPicker('users')`. Its template lives at
+`core/templates/components/forms/relationship_picker.html`; JavaScript and styles
+live in `core/static/core/relationship_picker.js` and `core/static/core/access.css`.
+All chip pickers have a plus button inside the right edge, vertically centered
+beside wrapping chips. Clicking the field also opens the selector. The plus
+selects existing records; related-object creation shortcuts remain absent.
+`configure_relationship_pickers` runs on the final admin form to remove related
+object creation wrappers, including wrappers regenerated by Django form subclasses.
+Both modes retain the native multiple-select form payload, stage edits until the
+parent Save, and share authorization, search and validation behavior. Search is
+paginated and superuser-only. Large initial choice sets are bounded; without
+JavaScript, Load all choices opts into a complete native selector. Read-only
+assignments have no editing controls. See [access control](access-control.md) for
+permissions, audit records, rollout and verification.
+
+
+Disabled native inputs, selects and textareas share the state styles and light/dark
+color tokens in `core/static/core/admin.css`, loaded by the app base template.
+Keep widget classes when adding `ui-input`: Unfold selects depend on their
+`appearance-none` utility to suppress the browser arrow beside the widget icon.
+
+Standard single-select dropdowns share the chevron rules in `core/admin.css`,
+covering detail forms, modals, filters, pagination, price units and permission
+levels. The shared SVG replaces both browser arrows and Unfold’s adjacent icon,
+with light/dark colors and reserved right padding. Multiple/size listboxes and
+Select2 autocomplete widgets retain their own behavior. Preserve existing widget
+classes when adding app input styling.

@@ -1,0 +1,15 @@
+{% extends 'components/forms/change_form.html' %}
+{% block page_tabs %}{% endblock %}
+{% block field_sets %}
+<div class="ui-access-narrow">
+    {% for fieldset in adminform %}{% if forloop.first %}{% include 'components/forms/admin_fieldset.html' with layout='stacked' hide_legend=True %}{% endif %}{% endfor %}
+    <section class="ui-form-surface ui-access-section" aria-label="Permissions">
+        <div class="ui-access-heading"><h2>Permissions</h2></div>
+        <table class="ui-access-table"><thead><tr><th scope="col">Area</th><th scope="col">Access level</th></tr></thead><tbody>
+            {% for area,field in ui_permission_fields %}<tr><td><label for="{{ field.id_for_label }}">{{ area.label }}</label></td><td>{{ field }}{% if area.key == 'roles' %}<p class="ui-muted">Management requires a superuser.</p>{% endif %}{{ field.errors }}</td></tr>{% endfor %}
+            {% for row in ui_permission_rows %}<tr><td>{{ row.label }}</td><td>{{ row.level }}</td></tr>{% endfor %}
+        </tbody></table>
+    </section>
+</div>
+{% endblock %}
+{% block form_before %}{{ block.super }}{% include 'components/reactive/modal.html' %}{% endblock %}

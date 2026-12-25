@@ -31,7 +31,7 @@ def quantity_parts(value, item):
     return parts
 
 
-def build_report(filters):
+def build_report(filters, include_suppliers=True):
     generated = timezone.now()
     zone = timezone.get_current_timezone()
     start = timezone.make_aware(datetime.combine(filters['start_date'], time.min), zone)
@@ -93,7 +93,7 @@ def build_report(filters):
     suppliers = list(deposits.values('supplier_id', 'supplier__name').annotate(
         value=Sum(F('quantity') * F('unit_price'), output_field=DecimalField(max_digits=24, decimal_places=2)),
         unpriced=Count('pk', filter=Q(unit_price__isnull=True)),
-    ).order_by(F('value').desc(nulls_last=True), 'supplier__name', 'supplier_id'))
+    ).order_by(F('value').desc(nulls_last=True), 'supplier__name', 'supplier_id')) if include_suppliers else []
     missing_prices = sum(row['unpriced'] for row in suppliers)
     top_suppliers = [dict(row, value_display=f"{row['value']:,.2f}")
                      for row in suppliers if row['value'] is not None][:10]
@@ -101,7 +101,7 @@ def build_report(filters):
                        key=lambda row: (-row['transactions'], row['name'], row['id']))[:10]
     report = {'start': filters['start_date'], 'end': filters['end_date'], 'generated': timezone.localtime(generated),
               'scope': str(filters['category'] or 'All categories'),
-              'top_items': top_items, 'suppliers': top_suppliers, 'missing_prices': missing_prices,
+              'can_view_suppliers': include_suppliers, 'top_items': top_items, 'suppliers': top_suppliers, 'missing_prices': missing_prices,
               'categories': category_chart(counts), 'balances': balances, 'register': register}
     # Measure rows with the same font and widths used in the PDF. Long names
     # consume more space rather than being clipped or dropped from an export.
