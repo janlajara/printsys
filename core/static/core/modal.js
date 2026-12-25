@@ -1,12 +1,58 @@
 /* Reusable HTMX dialog lifecycle; no page-specific form or model assumptions. */
 (() => {
     const requests = new WeakMap();
+    const localEditors = new WeakMap();
     const modalFor = event => (event.detail.target || event.detail.requestConfig?.target)
         ?.closest?.('[data-ui-modal]');
     const setError = (modal, message) => {
         const error = modal.querySelector('[data-ui-modal-error]');
         error.textContent = message;
         error.hidden = !message;
+    };
+
+    // Local staged forms share the same shell, rendering partials and close lifecycle.
+    globalThis.PrintsysModal = {
+        openLocal({template, title, size='', values={}, message='', onSubmit, restoreFocus,
+                   modalId='ui-modal'}) {
+            const modal=document.getElementById(modalId);
+            const source=document.getElementById(template);
+            if(!modal || !source)throw new Error('The local editor template is unavailable.');
+            if(requests.has(modal))throw new Error('Wait for the current dialog request to finish.');
+            const opener=document.activeElement;
+            const content=source.content.cloneNode(true);
+            const editor=content.querySelector('[data-ui-local-form]');
+            if(!editor)throw new Error('The template must contain a shared local editor form.');
+            for(const control of editor.elements){
+                if(!Object.prototype.hasOwnProperty.call(values,control.name))continue;
+                const value=values[control.name];
+                if(control.type==='checkbox')control.checked=Array.isArray(value)?value.map(String).includes(control.value):Boolean(value);
+                else control.value=value ?? '';
+            }
+            const copy=editor.querySelector('[data-ui-local-message]');
+            if(copy)copy.textContent=message;
+            const errors=editor.querySelector('[data-ui-local-errors]');
+            editor.addEventListener('submit',event=>{
+                event.preventDefault();
+                if(!editor.reportValidity())return;
+                try{
+                    onSubmit(new FormData(editor));
+                    modal.close();
+                }catch(error){
+                    errors.textContent=error.message || String(error);
+                    errors.hidden=false;
+                    errors.focus();
+                }
+            });
+            setError(modal,'');
+            modal.setAttribute('aria-busy','false');
+            modal.querySelector('[data-ui-modal-title]').textContent=title;
+            modal.dataset.size=size;
+            modal.querySelector('[data-ui-modal-body]').replaceChildren(content);
+            localEditors.set(modal,{restoreFocus:restoreFocus || (()=>opener?.isConnected?opener:null)});
+            if(!modal.open)modal.showModal();
+            editor.querySelector('input:not([type="hidden"]):not(:disabled):not([readonly]), select:not(:disabled), textarea:not(:disabled):not([readonly]), button')?.focus();
+            return editor;
+        }
     };
 
     document.addEventListener('htmx:beforeRequest', event => {
@@ -67,5 +113,8 @@
         requests.delete(modal);
         modal.setAttribute('aria-busy', 'false');
         modal.querySelector('[data-ui-modal-body]').replaceChildren();
+        const local=localEditors.get(modal);
+        localEditors.delete(modal);
+        local?.restoreFocus()?.focus();
     }, true);
 })();

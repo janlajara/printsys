@@ -1,0 +1,5 @@
+{% include 'components/forms/editor_field.html' with field=form.kind %}
+<div class="ui-editor-field-pair">
+<div class="ui-editor-fields ui-editor-fields-stacked ui-editor-fields-tight">{% include 'components/forms/editor_field.html' with field=form.start %}{% include 'components/forms/editor_field.html' with field=form.start_next %}</div>
+<div class="ui-editor-fields ui-editor-fields-stacked ui-editor-fields-tight">{% include 'components/forms/editor_field.html' with field=form.end %}{% include 'components/forms/editor_field.html' with field=form.end_next %}</div>
+</div>

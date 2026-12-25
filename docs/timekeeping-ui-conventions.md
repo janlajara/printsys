@@ -12,6 +12,12 @@ system. The app-wide [shared component contracts](reactive-components.md#shared-
 are the canonical specification for the three additions. It supersedes earlier mockup-specific dimensions/history styling where they
 conflict with the shared conventions below.
 
+The Phase 1/2 implementation now shares field/error rendering, audit history,
+Material Symbol row actions, table overflow wrappers and locally staged modal
+forms. Compact layouts and borderless action footers approved during review remain
+supported variants. See the [component audit](timekeeping-component-audit.md) and
+[local modal contract](reactive-components.md#local-staged-modal-forms).
+
 ## Existing components to reuse
 
 | Pattern | Existing source on develop | Timekeeping application |
@@ -23,7 +29,7 @@ conflict with the shared conventions below.
 | Form fields | `components/forms/admin_fieldset.html`, `.ui-editor-fields` | Two-column labeled fields, shared spacing, narrow-screen stacking and field errors. Timekeeping's start/end/computed duration group is a domain layout within this pattern. |
 | Tables | `components/reactive/table_region.html`, `data_table.html`, `core.ui.paginated_table` | Shared row/header density, numeric alignment, sorting, pagination/page size, fixed widths and contained horizontal overflow. Preserve selected reports and expanded rows through fragment updates. |
 | Modal | `components/reactive/modal.html`, `core/modal.js` | Standard 32rem shell, optional 40rem wide variant; native focus/Escape, loading, validation and request failure behavior. Do not create a new modal framework. |
-| Modal actions | `components/forms/modal_actions.html`, `.ui-editor-actions` | Divided sticky footer, Cancel then Save/Exclude/Delete. Keep out-of-office delete as confirmation only, no reason. |
+| Modal actions | `components/forms/modal_actions.html`, `.ui-editor-actions` | Default divided sticky footer or approved `plain_footer=True` variant; Cancel then Save/Exclude/Delete. Keep out-of-office delete as confirmation only, no reason. |
 | Buttons/icons | `core/admin.css`, `.ui-history-icon` | Shared height/padding/radius, outlined destructive controls and compact row icons. Keep content-sized widths as requested; do not force every button to the same width. |
 | Audit | Existing `.ui-audit-list`, `.ui-audit-event`, `.ui-audit-reason` in `reactive.css` | Collapsible change history uses the existing timestamped event timeline style, with actor/reason/effective date and employee/date/version scoping. Extract a generic rendering partial from the inventory-specific presentation if needed; do not invent another audit style. |
 | Data cards | `components/forms/data_card.html` | Report summary cards use the existing border/radius, muted label and numeric typography; a horizontal row is an orientation variant, not a second card system. |

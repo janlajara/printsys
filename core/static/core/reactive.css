@@ -399,3 +399,15 @@
 
 /* Compact editors use the same shared dialog shell and viewport insets. */
 .ui-modal[data-size='compact'] { width: min(30rem, calc(100% - 2rem)); }
+
+/* Local staged editors reuse the same fields, choice groups and icon actions. */
+.ui-choice-group{border:0;padding:0;margin:0;min-width:0}
+.ui-choice-group legend{font-size:.75rem;font-weight:500;padding:0;margin-bottom:.625rem}
+.ui-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem .625rem}
+.ui-choice-grid .ui-check-field{min-height:0;font-size:.75rem}
+.ui-history-icon:where(button){border:0;background:transparent;padding:0;cursor:pointer}
+[data-ui-local-form]>.ui-field-error:not([hidden]){margin-top:1rem}
+@media(max-width:400px){.ui-choice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.ui-editor-fields-tight{gap:.625rem}
+.ui-local-editor .ui-check-field{min-height:0}

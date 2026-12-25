@@ -1,4 +1,5 @@
 from django import forms
+from core.form_widgets import style_widget
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -13,7 +14,7 @@ class StyledForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for f in self.fields.values():
-            f.widget.attrs['class'] = 'ui-checkbox' if isinstance(f.widget, forms.CheckboxInput) else 'ui-input'
+            style_widget(f.widget)
 
 
 class ShiftForm(StyledForm):
@@ -77,3 +78,28 @@ class EmployeeForm(StyledForm):
             if match.exists():
                 self.add_error('identifier', 'This identifier already belongs to another user on this device.')
         return data
+
+
+class DayGroupEditorForm(StyledForm):
+    name = forms.CharField(max_length=100)
+    days = forms.MultipleChoiceField(label='Days', choices=list(enumerate(('Mon','Tue','Wed','Thu','Fri','Sat','Sun'))), widget=forms.CheckboxSelectMultiple)
+    rest = forms.BooleanField(label='Rest days', required=False)
+
+
+class PeriodEditorForm(StyledForm):
+    kind = forms.ChoiceField(label='Status', choices=[('work','Worked'),('paid','Paid break'),('unpaid','Unpaid break')])
+    start = forms.TimeField(widget=forms.TimeInput(attrs={'type':'time','step':'1'}))
+    start_next = forms.BooleanField(label='Start on next day', required=False)
+    end = forms.TimeField(widget=forms.TimeInput(attrs={'type':'time','step':'1'}))
+    end_next = forms.BooleanField(label='End on next day', required=False)
+
+
+class AdjustmentEditorForm(StyledForm):
+    operation = forms.ChoiceField(label='Punch', choices=[('first_in','Shift start IN'),('final_out','Final OUT'),('in','Any IN'),('out','Any OUT')])
+    anchor = forms.ChoiceField(label='Times relative to', choices=[('midnight','Local midnight'),('shift_end','Shift end')])
+    start = forms.TimeField(label='Window start', widget=forms.TimeInput(attrs={'type':'time','step':'1'}))
+    start_next = forms.BooleanField(label='Window start +1 day', required=False)
+    end = forms.TimeField(label='Window end (inclusive)', widget=forms.TimeInput(attrs={'type':'time','step':'1'}))
+    end_next = forms.BooleanField(label='Window end +1 day', required=False)
+    target = forms.TimeField(label='Target time or offset', widget=forms.TimeInput(attrs={'type':'time','step':'1'}))
+    target_next = forms.BooleanField(label='Target +1 day', required=False)

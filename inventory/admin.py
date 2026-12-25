@@ -5,6 +5,7 @@ import inflect
 
 from django.contrib import admin
 from django import forms
+from core.form_widgets import style_widget
 from django.shortcuts import redirect
 from django.urls import path, reverse, reverse_lazy
 from django.shortcuts import render
@@ -72,7 +73,7 @@ class WithdrawForm(forms.Form):
         self.item = item
         self.order_fields(['current_quantity', 'timestamp', 'pack_quantity', 'individual_quantity', 'purpose', 'supplier', 'unit_price', 'price_unit', 'remarks'])
         for field in self.fields.values():
-            field.widget.attrs["class"] = (field.widget.attrs.get("class", "") + " ui-input").strip()
+            style_widget(field.widget)
         self.fields["remarks"].widget.attrs["rows"] = 2
         if item:
             self.fields['individual_quantity'].widget.attrs['suffix'] = item.individual_uom
@@ -96,7 +97,8 @@ class DepositForm(WithdrawForm):
         packed = bool(self.item and self.item.pack_uom and self.item.pack_quantity > 1)
         self.fields['price_unit'].choices = ([('pack', self.item.pack_uom)] if packed else []) + [('individual', self.item.individual_uom)]
         self.fields['price_unit'].initial = 'pack' if packed else 'individual'
-        self.fields['price_unit'].widget.attrs.update({'class': 'ui-input', 'aria-label': 'Price unit'})
+        style_widget(self.fields['price_unit'].widget)
+        self.fields['price_unit'].widget.attrs['aria-label'] = 'Price unit'
         self.fields['unit_price'].widget = forms.NumberInput(attrs={'class': 'ui-input', 'min': '0', 'step': 'any'})
 
     def clean(self):

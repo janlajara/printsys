@@ -1,0 +1,6 @@
+<template id="tk-days-editor">{% include 'components/forms/local_editor.html' with form=day_form fields_template='timekeeping/day_fields.html' %}</template>
+<template id="tk-period-editor">{% include 'components/forms/local_editor.html' with form=period_form fields_template='timekeeping/period_fields.html' %}</template>
+<template id="tk-rule-editor">{% include 'components/forms/local_editor.html' with form=rule_form fields_template='timekeeping/adjustment_fields.html' %}</template>
+<template id="tk-delete-editor">{% include 'components/forms/local_editor.html' with confirmation=True submit_label='Delete' submit_variant='danger' %}</template>
+<template id="tk-edit-icon">{% include 'components/forms/icon_button.html' with icon='edit' label='Update' %}</template>
+<template id="tk-delete-icon">{% include 'components/forms/icon_button.html' with icon='close' label='Delete' %}</template>

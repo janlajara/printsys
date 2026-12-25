@@ -1,0 +1,5 @@
+<fieldset class="ui-choice-group">
+<legend>{{ field.label }}{% if field.field.required %} *{% endif %}</legend>
+<div class="ui-choice-grid">{% for choice in field %}<label class="ui-check-field" for="{{ choice.id_for_label }}">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}</div>
+{% if field.errors %}{% include 'components/forms/form_errors.html' with errors=field.errors %}{% endif %}
+</fieldset>

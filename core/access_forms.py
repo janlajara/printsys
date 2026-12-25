@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.urls import reverse
+from core.form_widgets import style_widget
 from core.access import AREAS, LEVELS, permission_names, level_from_permissions, role_permissions
 from core.models import Role, GroupProfile
 
@@ -73,7 +74,7 @@ class RoleForm(forms.ModelForm):
             name = 'access_' + area.key
             self.fields[name].initial = level_from_permissions(permissions, area)
             widget = self.fields[name].widget
-            widget.attrs['class'] = (widget.attrs.get('class', '') + ' ui-input').strip()
+            style_widget(widget)
 
     def clean(self):
         data = super().clean()

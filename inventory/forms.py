@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from core.form_widgets import style_widget
 from django.utils import timezone
 
 from inventory.models import ItemCategory, StockMovementPurpose
@@ -10,8 +11,7 @@ class InventorySettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            style = 'ui-checkbox' if isinstance(field.widget, forms.CheckboxInput) else 'ui-input'
-            field.widget.attrs['class'] = (field.widget.attrs.get('class', '') + ' ' + style).strip()
+            style_widget(field.widget)
             if isinstance(field.widget, forms.Textarea):
                 field.widget.attrs['rows'] = 3
 

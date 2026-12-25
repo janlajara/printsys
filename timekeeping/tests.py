@@ -155,3 +155,39 @@ class ConfigurationTests(TestCase):
         self.assertNotContains(response,'Login access is managed separately.')
         self.assertNotContains(response,'Participation end date')
         self.assertNotContains(response,'Active in timekeeping')
+
+    def test_shift_editor_reuses_fields_local_forms_and_history(self):
+        self.data['name']='Updated regular'
+        self.data['grace_seconds']=60
+        save_shift(self.shift,self.data,self.admin,1)
+        response=self.client.get(reverse('timekeeping:shift-edit',args=[self.shift.pk]))
+        for template in ('components/forms/editor_field.html','components/forms/local_editor.html',
+                         'components/forms/modal_actions.html','components/forms/icon_button.html',
+                         'components/forms/choice_group.html','components/history/change_history.html'):
+            self.assertTemplateUsed(response,template)
+        self.assertContains(response,'>Name *</label>')
+        self.assertContains(response,'data-ui-local-errors')
+        self.assertContains(response,'ui-history-icon')
+        self.assertContains(response,'Before')
+        self.assertContains(response,'60 seconds')
+        self.assertContains(response,'0 seconds')
+        self.assertContains(response,'Paid break: 09:00:00–09:15:00')
+        self.assertContains(response,'class="tk-shift-content"')
+        invalid=self.client.post(reverse('timekeeping:shift-edit',args=[self.shift.pk]),{})
+        self.assertContains(invalid,'role="alert"',status_code=422)
+
+    def test_shift_confirmation_has_one_page_heading_and_no_repeated_modal_heading(self):
+        route=reverse('timekeeping:shift-remove',args=[self.shift.pk])
+        partial=self.client.get(route,HTTP_HX_REQUEST='true')
+        self.assertNotContains(partial,'<h2>')
+        page=self.client.get(route)
+        self.assertContains(page,'<h1 class="ui-record-title">Delete shift</h1>',count=1)
+
+    def test_shift_history_uses_retained_names_and_escapes_snapshot_text(self):
+        self.data['name']='<script>Shift</script>'
+        save_shift(self.shift,self.data,self.admin,1)
+        response=self.client.get(reverse('timekeeping:shift-edit',args=[self.shift.pk]))
+        self.assertContains(response,'&lt;script&gt;Shift&lt;/script&gt;')
+        self.assertNotContains(response,'<script>Shift</script>')
+        self.assertEqual(response.context['history'][0]['changes'][0],
+                         {'field':'Name','before':'Regular','after':'<script>Shift</script>'})

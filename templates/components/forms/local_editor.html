@@ -1,0 +1,5 @@
+<form class="ui-local-editor" data-ui-local-form>
+{% if confirmation %}<p data-ui-local-message></p>{% else %}<div class="ui-editor-fields ui-editor-fields-stacked">{% include fields_template %}</div>{% endif %}
+{% include 'components/forms/form_errors.html' with errors=None local_errors=True %}
+{% include 'components/forms/modal_actions.html' with plain_footer=True %}
+</form>

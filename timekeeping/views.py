@@ -13,10 +13,10 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 from core.ui import reactive_admin_view, modal_link, paginated_table
 from .models import Shift, ConfigurationChange
-from .forms import ShiftForm, EmployeeForm
+from .forms import ShiftForm, EmployeeForm, DayGroupEditorForm, PeriodEditorForm, AdjustmentEditorForm
 from .configuration import snapshot, save_shift, audit
 from .participation import save_employee
-from .history import participation_history
+from .history import participation_history, shift_history
 
 
 def configuration_access(view):
@@ -154,7 +154,8 @@ def shift_editor(request, pk=None):
     if not isinstance(config, list) or any(not isinstance(g, dict) or not isinstance(g.get('weekdays'), list) or not isinstance(g.get('periods'), list) or not isinstance(g.get('rules'), list) for g in config):
         config = []
     return render(request, 'timekeeping/shift.html', context(request, str(shift) if pk else 'New shift schedule', form=form,
-                  shift=shift, config=config, history=shift.changes.all() if pk else [],
+                  shift=shift, config=config, history=shift_history(shift) if pk else [],
+                  day_form=DayGroupEditorForm(auto_id='tk-day-%s'), period_form=PeriodEditorForm(auto_id='tk-period-%s'), rule_form=AdjustmentEditorForm(auto_id='tk-rule-%s'),
                   referenced=bool(pk and shift.assignments.exists()), ui_breadcrumbs=[{'title':'Timekeeping'},{'title':'Settings'},{'title':'Shift schedules','link':url('settings')+'?section=schedules'},
                   {'title':str(shift) if pk else 'New shift schedule'}]), status=422 if request.method=='POST' else 200)
 

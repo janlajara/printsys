@@ -480,6 +480,12 @@ levels. The shared SVG replaces both browser arrows and Unfold’s adjacent icon
 with light/dark colors and reserved right padding. Multiple/size listboxes and
 Select2 autocomplete widgets retain their own behavior. Preserve existing widget
 classes when adding app input styling.
+Use `core.form_widgets.style_widget(widget)` when styling a custom Django form.
+It adds the app input class while retaining widget classes, attributes, choices,
+validation and rendering. Timekeeping forms, inventory settings and movement forms,
+and role permission selects share this helper. Native template/JavaScript selects
+use `ui-input` and inherit the same global dropdown rules; do not add a second
+chevron or replace a relationship/multi-select widget with a single select.
 
 ## Shared expandable tables, interval timelines, and issue indicators
 
@@ -652,3 +658,30 @@ The shared accordion template now accepts `selection_column=True` and optional
 rows supply `key`, `selected` and `enabled`. Checkboxes expose `data-ui-row-select`
 and remain independent of expansion triggers. Column `width` is honored for stable
 report impact layout. Import-specific behavior lives in `timekeeping/imports.js`.
+
+
+## Local staged modal forms
+
+`components/forms/local_editor.html` renders forms that edit parent-page state
+before the parent Save. It uses `editor_field.html`, `form_errors.html` and the
+existing `modal_actions.html` with `plain_footer=True`. The shift editor's day,
+period and adjustment templates provide domain fields through that wrapper.
+`choice_group.html` renders accessible checkbox groups using `ui-choice-grid`;
+`icon_button.html` renders native buttons with Material Symbols and the existing
+`ui-history-icon` styling. Inputs retain the standard dropdown widget/styles.
+
+Call `PrintsysModal.openLocal({template, title, size, values, onSubmit, restoreFocus})`
+from `core/modal.js`, passing the ID of an inert HTML template containing the local
+form. Values populate native controls, including checkbox groups. `onSubmit` is a
+synchronous local state update: throwing an error keeps the form open with an
+alert and retains its values. Native required/time validation runs first.
+Cancel/Escape never submit; the existing close lifecycle clears the editor and
+restores the triggering control through `restoreFocus` (or the connected opener).
+A resolver supports parent re-rendering that replaces the original button. Use
+`message` for text-only confirmations, never injected HTML. No server write occurs
+until the parent form is saved. Server/HTMX dialogs retain their existing flow.
+
+Shift change history now uses the common audit renderer via a snapshot adapter;
+labels, schedule names, periods and adjustment rules come from retained before/after
+payloads rather than current editable configuration. Table overflow wrappers apply
+to import-result, recent-import and report-input tables as well as the shared lists.

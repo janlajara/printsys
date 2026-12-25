@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
+from core.form_widgets import style_widget
 from core.ui import paginated_table, modal_link
 from core.utils import p
 from inventory.models import Item, StockMovement, MovementAudit, StockMovementPurpose
@@ -109,7 +110,7 @@ class CorrectionForm(forms.ModelForm):
         self.fields['timestamp'].input_formats = ['%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M']
         self.fields['purpose'].queryset = StockMovementPurpose.objects.filter(Q(is_active=True) | Q(pk=self.instance.purpose_id))
         for field in self.fields.values():
-            field.widget.attrs['class'] = (field.widget.attrs.get('class', '') + ' ui-input').strip()
+            style_widget(field.widget)
 
     def clean_timestamp(self):
         value = self.cleaned_data['timestamp']

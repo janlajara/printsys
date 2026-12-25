@@ -1,28 +1,29 @@
-.tk-settings{min-width:0}.tk-days{margin-top:1.5rem}.tk-config-toolbar{display:flex;align-items:center;gap:.5rem;justify-content:flex-end}.tk-group-details{padding:1.25rem}.tk-group-details h3{font-size:.875rem;font-weight:600;margin-block:1rem}.tk-config-days{display:flex;flex-wrap:wrap;gap:1rem}.tk-config-days label{display:flex;align-items:center;gap:.375rem}.tk-config-fields{display:grid;gap:1.25rem}.tk-config-fields label{display:grid;gap:.5rem}.tk-config-fields input,.tk-config-fields select{min-width:0}.tk-readonly{color:var(--color-base-500)}
-@media(min-width:1001px){.tk-settings-narrow{width:calc((100% - 1.5rem)*2/3)}}
-
-.tk-settings tbody tr:has(a.ui-table-link){cursor:pointer}.tk-settings tbody tr:has(a.ui-table-link):hover{background:var(--color-base-50)}.dark .tk-settings tbody tr:has(a.ui-table-link):hover{background:var(--color-base-800)}
-
-.tk-preset-links{margin-block:1rem}.tk-upload-form{max-width:56rem}.tk-new-report-dates{max-width:24rem;margin-top:1.25rem}.tk-import-footer{border-top:1px solid var(--color-base-200);flex-wrap:wrap;gap:1rem}.dark .tk-import-footer{border-color:var(--color-base-700)}.tk-import-footer>button{margin-left:auto}.tk-report-day{padding:.75rem 1.25rem}.tk-report-day+.tk-report-day{border-top:1px solid var(--color-base-200)}.dark .tk-report-day+.tk-report-day{border-color:var(--color-base-700)}[data-import-preview] .ui-table{table-layout:fixed}[data-import-preview] .tk-group-details .ui-table{table-layout:auto}
-
-/* Shared tab rhythm; the history renderer already supplies its own top spacing. */
-.tk-employee-details{padding-top:1.25rem}
+.tk-settings{min-width:0}
+.tk-days{margin-top:1.5rem}
+.tk-config-toolbar{display:flex;align-items:center;gap:.5rem;justify-content:flex-end}
+.tk-group-details{padding:1.25rem}
+.tk-group-details h3{font-size:.875rem;font-weight:600;margin-block:1rem}
+.tk-readonly{color:var(--color-base-500)}
 .tk-shift-content{min-width:0}
-@media(min-width:1001px){.tk-shift-content{width:calc((100% - 1.5rem)*2/3)}}
-.tk-config-fields{gap:1rem}
-.tk-config-fields .ui-field-error:empty{display:none}
-.tk-config-fields .ui-modal-actions{margin-top:.25rem}
-.tk-config-fields label.tk-config-check{display:flex;align-items:center;gap:.5rem;font-size:.75rem}
-.tk-config-check input{width:1rem;height:1rem;flex:none}
-.tk-config-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem .625rem;border:0;padding:0;margin:0}
-.tk-config-days legend{font-size:.75rem;font-weight:500;margin-bottom:.625rem;padding:0}
-.tk-config-days label{font-size:.75rem}
-.tk-config-time-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
-.tk-config-time-column{display:grid;gap:.625rem;min-width:0}
-@media(max-width:400px){.tk-config-days{grid-template-columns:repeat(3,minmax(0,1fr))}.tk-config-time-pair{gap:.75rem}}
-
-.tk-count-pill{background:var(--color-base-100);color:var(--color-base-700)}.dark .tk-count-pill{background:var(--color-base-800);color:var(--color-base-200)}.tk-upload-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}@media(max-width:800px){.tk-upload-fields{grid-template-columns:minmax(0,1fr)}}
-.tk-config-fields .tk-config-days label{display:flex;align-items:center;gap:.375rem}
-.tk-config-fields>label:not(.tk-config-check),.tk-config-time-column>label:not(.tk-config-check){font-size:.75rem;font-weight:500}
-
+@media(min-width:1001px){.tk-settings-narrow,.tk-shift-content{width:calc((100% - 1.5rem)*2/3)}}
+.tk-settings tbody tr:has(a.ui-table-link){cursor:pointer}
+.tk-settings tbody tr:has(a.ui-table-link):hover{background:var(--color-base-50)}
+.dark .tk-settings tbody tr:has(a.ui-table-link):hover{background:var(--color-base-800)}
+.tk-preset-links{margin-block:1rem}
+.tk-upload-form{max-width:56rem}
+.tk-new-report-dates{max-width:24rem;margin-top:1.25rem}
+.tk-import-footer{border-top:1px solid var(--color-base-200);flex-wrap:wrap;gap:1rem}
+.dark .tk-import-footer{border-color:var(--color-base-700)}
+.tk-import-footer>button{margin-left:auto}
+.tk-report-day{padding:.75rem 1.25rem}
+.tk-report-day+.tk-report-day{border-top:1px solid var(--color-base-200)}
+.dark .tk-report-day+.tk-report-day{border-color:var(--color-base-700)}
+[data-import-preview] .ui-table{table-layout:fixed}
+[data-import-preview] .tk-group-details .ui-table{table-layout:auto}
+/* History already supplies this same spacing through the shared audit renderer. */
+.tk-employee-details{padding-top:1.25rem}
+.tk-count-pill{background:var(--color-base-100);color:var(--color-base-700)}
+.dark .tk-count-pill{background:var(--color-base-800);color:var(--color-base-200)}
+.tk-upload-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
+@media(max-width:800px){.tk-upload-fields{grid-template-columns:minmax(0,1fr)}}
 [data-format-editor] [hidden],[data-import-preview] [hidden]{display:none!important}
