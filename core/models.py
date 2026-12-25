@@ -1,4 +1,4 @@
-from django.contrib.auth.models import AbstractUser, Permission
+from django.contrib.auth.models import AbstractUser, Permission, Group
 from django.db import models
 
 
@@ -14,6 +14,14 @@ class Role(models.Model):
         blank=True,
         help_text="Permissions granted to users with this role."
     )
+
+    class Meta:
+        permissions = [
+            ('view_stock_actions', 'Can view stock action information'),
+            ('change_stock_actions', 'Can deposit and withdraw stock'),
+            ('view_inventory_settings', 'Can view inventory settings'),
+            ('change_inventory_settings', 'Can edit inventory settings'),
+        ]
 
     def __str__(self):
         return self.name
@@ -35,28 +43,24 @@ class User(AbstractUser):
         return [role.name for role in self.roles.all()]
 
     def get_all_permissions(self, obj=None):
-        """
-        Override to combine the user's own permissions
-        and permissions from assigned roles.
-        """
-        # Start with default Django permissions
-        base_perms = super().get_all_permissions(obj)
-
-        # Add permissions from roles
-        role_perms = Permission.objects.filter(roles__users=self).values_list(
-            "content_type__app_label", "codename"
-        )
-        role_perms = {f"{ct}.{code}" for ct, code in role_perms}
-
-        return base_perms.union(role_perms)
+        from core.access import grants
+        if obj is not None or not self.is_active:
+            return set()
+        cache = getattr(self, '_access_request_cache', None)
+        if cache is None:
+            return grants(self)
+        if 'permissions' not in cache:
+            cache['permissions'] = grants(self)
+        return set(cache['permissions'])
 
     def has_perm(self, perm, obj=None):
-        """
-        Check both direct and role-based permissions.
-        """
-        if super().has_perm(perm, obj):
-            return True
-        return perm in self.get_all_permissions(obj)
+        if not self.is_active or obj is not None:
+            return False
+        return self.is_superuser or perm in self.get_all_permissions()
+
+    def has_module_perms(self, app_label):
+        return self.is_active and (self.is_superuser or any(
+            p.startswith(app_label + '.') for p in self.get_all_permissions()))
 
     # Participation is independent of authentication and admin access.
     timekeeping_enabled = models.BooleanField(default=False)
@@ -64,3 +68,23 @@ class User(AbstractUser):
     timekeeping_end = models.DateField(null=True, blank=True)
     timekeeping_edit_token = models.PositiveIntegerField(default=0)
 
+
+
+class GroupProfile(models.Model):
+    group = models.OneToOneField(Group, on_delete=models.CASCADE, related_name='profile')
+    description = models.TextField(blank=True)
+    roles = models.ManyToManyField(Role, blank=True, related_name='group_profiles')
+
+    def __str__(self):
+        return self.group.name
+
+
+class AccessAudit(models.Model):
+    """Retain access changes, including assignment diffs after target deletion."""
+    actor = models.ForeignKey('User', null=True, on_delete=models.SET_NULL)
+    actor_name = models.CharField(max_length=150)
+    target = models.CharField(max_length=200)
+    action = models.CharField(max_length=30)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)

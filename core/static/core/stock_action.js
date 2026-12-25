@@ -7,6 +7,10 @@
     function update(form) {
         const config = JSON.parse(form.querySelector('#stock-action-config').textContent);
         const fields = form.elements;
+        if (!config.packUnit) {
+            fields.pack_quantity.disabled = true;
+            fields.pack_quantity.value = '';
+        }
         const packs = Math.max(0, Number(fields.pack_quantity.value) || 0);
         const units = Math.max(0, Number(fields.individual_quantity.value) || 0);
         const size = config.packUnit ? config.packSize : 1;

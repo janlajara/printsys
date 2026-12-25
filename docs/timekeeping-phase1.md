@@ -1,9 +1,8 @@
 # Phase 1 implementation and review
 
 Implemented in the `timekeeping` worktree, based on committed develop `2df0d5f`.
-The separate uncommitted access-control work in the main checkout was not imported
-or changed. The user accepted the Phase 1 UI review; integration with
-that access-control work remains pending. Phase 2 follows in the
+The user accepted the Phase 1 UI review. Develop’s access-control work is now
+merged, retaining role grants and independent timekeeping participation. Phase 2 follows in the
 [import delivery notes](timekeeping-phase2.md). No production or running development
 schema was migrated, and the supplied biometric export was not imported.
 
@@ -72,8 +71,10 @@ Django test database. Do not run concurrent suites against that same test name.
 2. Review two-thirds-width schedules, nested staged editing, overnight controls, Save/
    Discard, modal focus and errors in narrow/light/dark layouts in a browser.
 3. Verify archive/delete and audit history with representative configuration data.
-4. Integrate the separately owned access-control changes before merging. Both tasks
-   add a core migration after `0001`; merge/rebase that migration graph explicitly,
-   retaining all participation fields and the access project's intended defaults.
+4. Access-control integration joins both core schema branches through
+   `0003_merge_access_timekeeping`. Access Management provisions staff eligibility
+   on account creation; ordinary User/participation saves preserve existing flags.
+   Timekeeping operations remain active-superuser-only until their own area
+   permissions are explicitly designed.
 5. Phase 1 review was accepted and Phase 2 has been implemented for review. The approved reference
    day remains future calculation-engine acceptance data, not an executed engine test.

@@ -10,7 +10,8 @@ class InventorySettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            field.widget.attrs['class'] = 'ui-checkbox' if isinstance(field.widget, forms.CheckboxInput) else 'ui-input'
+            style = 'ui-checkbox' if isinstance(field.widget, forms.CheckboxInput) else 'ui-input'
+            field.widget.attrs['class'] = (field.widget.attrs.get('class', '') + ' ' + style).strip()
             if isinstance(field.widget, forms.Textarea):
                 field.widget.attrs['rows'] = 3
 

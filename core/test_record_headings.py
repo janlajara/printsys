@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -16,7 +17,8 @@ class ModelDetailHeadingTests(TestCase):
     def setUpTestData(cls):
         user_model = get_user_model()
         cls.admin = user_model.objects.create_superuser(username='title-admin', password='test-pass')
-        cls.viewer = user_model.objects.create_user(username='title-viewer', is_staff=True, password='test-pass')
+        cls.viewer = user_model.objects.create_user(is_staff=True, username='title-viewer', password='test-pass')
+        grant_inventory_read(cls.viewer)
         user = user_model.objects.create_user(username='title-user', first_name='Ada', last_name='Record')
         linked_user = user_model.objects.create_user(username='title-linked', first_name='SSO', last_name='Record')
         sso_model = apps.get_model('django_microsoft_sso', 'MicrosoftSSOUser')
@@ -70,6 +72,14 @@ class ModelDetailHeadingTests(TestCase):
         for record in self.records:
             opts = record._meta
             with self.subTest(model=opts.label):
+                if opts.label_lower in ('core.user', 'auth.group', 'core.role'):
+                    kind = {'core.user': 'users', 'auth.group': 'groups', 'core.role': 'roles'}[opts.label_lower]
+                    response = self.client.get(reverse('access-management-tab', args=[kind]))
+                    self.assertEqual(response.status_code, 200)
+                    self.assertContains(response, '<h1 class="ui-record-title">Access Management</h1>', html=True)
+                    self.assertContains(response, 'ui-panel-heading')
+                    self.assertContains(response, '>Add</a>')
+                    continue
                 response = self.client.get(reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist'))
                 self.assertEqual(response.status_code, 200)
                 title = format_html('<h1 id="model-list-title" class="ui-record-title">{}</h1>', capfirst(opts.verbose_name_plural))

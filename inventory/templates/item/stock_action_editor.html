@@ -21,7 +21,7 @@
                         {{ field }}
                     {% endif %}
                     {% if field.name == 'pack_quantity' %}<span class="ui-form-help">{% if stock_config.packUnit %}{{ stock_config.packSize }} {{ stock_config.individualPlural }} per {{ stock_config.packUnit }}{% else %}This item is tracked in individual units.{% endif %}</span>{% endif %}
-                    {% if field.name == 'individual_quantity' %}<span class="ui-form-help">Enter packs, individual units, or both.</span>{% endif %}
+                    {% if field.name == 'individual_quantity' %}<span class="ui-form-help">{% if stock_config.packUnit %}Enter packs, individual units, or both.{% else %}Enter individual units.{% endif %}</span>{% endif %}
                     {% if field.errors %}<div class="ui-field-error" role="alert">{{ field.errors }}</div>{% endif %}
                 </div>
                 {% endif %}

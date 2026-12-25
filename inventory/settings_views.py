@@ -16,6 +16,7 @@ from django.utils.html import format_html
 from django.views.decorators.http import require_GET, require_http_methods
 
 from core.ui import modal_link, paginated_table, reactive_admin_view
+from core.access import allowed
 from inventory.forms import ItemCategorySettingsForm, StockPurposeSettingsForm
 from inventory.models import ItemCategory, StockMovementPurpose
 
@@ -30,7 +31,12 @@ def settings_admin_view(view):
     @reactive_admin_view
     @wraps(view)
     def guarded(request, *args, **kwargs):
-        if not request.user.is_superuser:
+        if not allowed(request.user, 'inventory_settings'):
+            raise PermissionDenied
+        name = request.resolver_match.url_name
+        if name == 'inventory-settings-delete' and not request.user.is_superuser:
+            raise PermissionDenied
+        if (request.method == 'POST' or name == 'inventory-settings-add') and not allowed(request.user, 'inventory_settings', True):
             raise PermissionDenied
         return view(request, *args, **kwargs)
     return guarded
@@ -87,6 +93,7 @@ def inventory_settings(request):
         ],
         'categories_table': settings_table(request, 'categories'),
         'purposes_table': settings_table(request, 'purposes'),
+        'can_write_settings': allowed(request.user, 'inventory_settings', True),
         'add_category_url': state_url(request, 'inventory-settings-add', kind='categories'),
         'add_purpose_url': state_url(request, 'inventory-settings-add', kind='purposes'),
     }
@@ -147,7 +154,8 @@ def inventory_settings_edit(request, kind, pk=None):
         **admin.site.each_context(request), 'title': ('Edit ' if pk is not None else 'Add ') + noun,
         'form': form, 'action_url': request.get_full_path(),
         'cancel_url': state_url(request, 'inventory-settings') + f'#settings-{kind}',
-        'delete_url': state_url(request, 'inventory-settings-delete', kind=kind, pk=pk) if pk is not None else None,
+        'readonly': not allowed(request.user, 'inventory_settings', True),
+        'delete_url': state_url(request, 'inventory-settings-delete', kind=kind, pk=pk) if pk is not None and request.user.is_superuser else None,
         'partial': request.headers.get('HX-Request') == 'true',
     }
     response = render(request, 'inventory_settings/editor.html' if context['partial'] else 'inventory_settings/editor_page.html',

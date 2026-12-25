@@ -21,7 +21,9 @@
         <section id="{{ section.panel_id }}" role="tabpanel" {% if is_popup %}aria-label="{{ section.label }}"{% else %}aria-labelledby="detail-{{ section.key }}-tab"{% endif %}
                  x-show="{% if is_popup %}true{% else %}activeTab === '{{ section.key }}'{% endif %}"{% if section.inline or section.narrow %} class="{% if section.inline %}ui-form-inline{% endif %}{% if section.narrow %} ui-form-section-narrow{% endif %}"{% endif %}>
             {% if is_popup %}<h2 class="ui-form-section-title">{{ section.label }}</h2>{% endif %}
-            {% if section.sidebar_card %}
+            {% if ui_user_access and section.key == 'access' %}
+                {% include 'components/access/user_access.html' %}
+            {% elif section.sidebar_card %}
                 <div class="ui-form-sidebar-layout">
                     <div class="ui-form-editor">{% include 'components/forms/section_fields.html' %}</div>
                     {% if section.sidebar_card.stack_id %}{% include 'components/forms/data_card_stack.html' with card=section.sidebar_card %}{% else %}{% include 'components/forms/data_card.html' with card=section.sidebar_card %}{% endif %}

@@ -1,0 +1,5 @@
+<section data-modal-title="{{ title }}">
+<form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML">
+{% csrf_token %}<p>Delete <strong>{{ object }}</strong>?</p><p class="ui-muted">{{ effect }}</p><p class="ui-muted">This cannot be undone.</p>
+{% include 'components/forms/modal_actions.html' with submit_label='Confirm delete' submit_variant='danger' %}
+</form></section>

@@ -27,7 +27,7 @@
         </div>
         {% if mode == 'edit' %}{{ correction_config|json_script:'movement-correction-config' }}<div class="ui-stock-totals"><div><span>Stock after correction</span><strong data-correction-stock>{{ stock_before }}</strong></div></div>{% endif %}
         <div class="ui-actions ui-modal-actions ui-editor-actions">
-            {% if mode == 'edit' %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}" {% if partial %}hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
+            {% if mode == 'edit' and can_delete_movement %}<a class="ui-button ui-button-danger ui-delete-action" href="{{ delete_url }}" {% if partial %}hx-get="{{ delete_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Delete</a>{% endif %}
             <a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Cancel</a><button class="ui-button {% if mode == 'delete' %}ui-button-danger{% else %}ui-button-primary{% endif %}" type="submit" hx-disabled-elt="this">{% if mode == 'delete' %}Delete{% else %}Save{% endif %}</button>
         </div>
     </form>

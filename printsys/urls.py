@@ -21,10 +21,13 @@ from django.conf import settings
 from django.shortcuts import redirect
 
 from core.views import dashboard, dashboard_pdf
+from core.access_management import access_management
 from inventory import settings_views
 
 urlpatterns = [
     path('admin/timekeeping/', include('timekeeping.urls')),
+    path('admin/access-management/', access_management, name='access-management'),
+    path('admin/access-management/<str:kind>/', access_management, name='access-management-tab'),
     path('admin/inventory/settings/', settings_views.inventory_settings, name='inventory-settings'),
     path('admin/inventory/settings/<str:kind>/table/', settings_views.inventory_settings_table, name='inventory-settings-table'),
     path('admin/inventory/settings/<str:kind>/add/', settings_views.inventory_settings_edit, name='inventory-settings-add'),

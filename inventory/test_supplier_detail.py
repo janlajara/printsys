@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -9,7 +10,8 @@ class SupplierDetailComponentsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='supplier-editor', password='test-pass')
-        cls.viewer = get_user_model().objects.create_user(username='supplier-viewer', is_staff=True, password='test-pass')
+        cls.viewer = get_user_model().objects.create_user(is_staff=True, username='supplier-viewer', password='test-pass')
+        grant_inventory_read(cls.viewer)
         cls.supplier = Supplier.objects.create(name='Paper supplier', email='orders@example.com', notes='Existing notes')
 
     def setUp(self):

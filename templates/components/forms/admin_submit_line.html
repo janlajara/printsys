@@ -2,7 +2,7 @@
 <div class="ui-page-container ui-actions"{% if not is_popup and not omit_submit_row_id %} id="submit-row"{% endif %}>
     {% if show_delete_link and original %}
         {% url opts|admin_urlname:'delete' original.pk|admin_urlquote as delete_url %}
-        <a class="ui-button ui-button-danger ui-delete-action" href="{% add_preserved_filters delete_url %}">{% translate 'Delete' %} {{ opts.verbose_name }}</a>
+        <a class="ui-button ui-button-danger ui-delete-action" href="{% add_preserved_filters delete_url %}"{% if opts.model_name == "group" or opts.model_name == "role" %} hx-get="{% add_preserved_filters delete_url %}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>{% translate 'Delete' %} {{ opts.verbose_name }}</a>
     {% endif %}
     {% if show_close or adminform.model_admin.change_form_show_cancel_button %}
         {% url opts|admin_urlname:'changelist' as changelist_url %}

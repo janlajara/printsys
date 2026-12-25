@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 import json
 from urllib.parse import parse_qs, urlsplit
 
@@ -13,7 +14,8 @@ class InventorySettingsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='settings-admin', password='test-pass')
-        cls.user = get_user_model().objects.create_user(username='settings-user', is_staff=True, password='test-pass')
+        cls.user = get_user_model().objects.create_user(is_staff=True, username='settings-user', password='test-pass')
+        grant_inventory_read(cls.user)
         cls.category = ItemCategory.objects.create(name='Paper', attributes=['Size'])
         cls.purpose = StockMovementPurpose.objects.create(name='Purchase')
         cls.item = Item.objects.create(name='Paper A4', individual_uom='sheet', category=cls.category)

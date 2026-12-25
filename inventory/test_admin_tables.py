@@ -1,3 +1,4 @@
+from core.test_helpers import grant_inventory_read
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
@@ -13,7 +14,8 @@ class ReactiveAdminListTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='list-admin', password='test-pass')
-        cls.user = get_user_model().objects.create_user(username='list-viewer', is_staff=True, password='test-pass')
+        cls.user = get_user_model().objects.create_user(is_staff=True, username='list-viewer', password='test-pass')
+        grant_inventory_read(cls.user)
         cls.paper = ItemCategory.objects.create(name='Paper')
         cls.ink = ItemCategory.objects.create(name='Ink')
         for number in range(26):

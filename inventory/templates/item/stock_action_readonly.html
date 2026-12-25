@@ -1,0 +1,4 @@
+{% extends 'admin/base_site.html' %}
+{% load static %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'core/reactive.css' %}">{% endblock %}
+{% block content %}<div class="ui-stock-page">{% include 'item/stock_action_readonly_editor.html' %}</div>{% endblock %}

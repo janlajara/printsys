@@ -1,0 +1,33 @@
+{% extends 'unfold/layouts/base_simple.html' %}
+{% load static unfold %}
+{% block title %}Access Management | {{ site_title }}{% endblock %}
+{% block branding %}{% include 'unfold/helpers/site_branding.html' %}{% endblock %}
+{% block extrahead %}
+    {{ block.super }}
+    {{ media }}
+{% endblock %}
+{% block content %}
+{% component 'unfold/components/container.html' %}
+    <h1 class="ui-record-title">Access Management</h1>
+    <div class="ui-tab-toolbar">
+        {% include 'components/navigation/tabs.html' with tabs=access_tabs tab_label='Access Management' navigation_tabs=True %}
+    </div>
+    <div class="ui-access-narrow">
+        <section class="ui-settings-section ui-reactive" x-data="reactiveRegion" hx-sync="this:replace" hx-history="false"
+                 data-error-message="The table could not be updated. Please try again."
+                 x-bind:aria-busy="busy ? 'true' : 'false'"
+                 x-on:htmx:before-request.camel="begin($event)" x-on:htmx:after-request.camel="finish($event)"
+                 x-on:htmx:send-error.camel="error = 'Connection lost. Please try again.'">
+            <div class="ui-panel-heading"><h2>{{ access_label }}</h2>
+                {% if has_add_permission %}<a class="ui-button ui-button-primary" href="{{ access_add_url }}">Add</a>{% endif %}
+            </div>
+            <form method="get" action="{{ request.path }}" class="ui-access-search" hx-get="{{ request.path }}" hx-target="{{ reactive_table.target }}" hx-swap="outerHTML">
+                <input type="search" name="q" class="ui-input" value="{{ cl.query }}" placeholder="Search {{ access_label|lower }}" aria-label="Search {{ access_label|lower }}">
+                <button type="submit" class="ui-button">Search</button>
+            </form>
+            {% include 'components/reactive/request_error.html' %}
+            {% include 'components/reactive/admin_results.html' %}
+        </section>
+    </div>
+{% endcomponent %}
+{% endblock %}

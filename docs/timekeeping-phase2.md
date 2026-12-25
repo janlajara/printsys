@@ -90,4 +90,5 @@ New expansion and refresh retention. The new report UI is an input shell only;
 calculation results, interval timelines and inline corrections remain Phases 3–4.
 Publish/reopen/discard/delete/printing remain Phase 5. Payroll and leave request
 management remain future plans outside this release. Operation permissions still
-use active superusers pending the separate access-control integration.
+use active superusers. Develop’s access-control integration is merged, but adding
+timekeeping areas to its permission matrix remains a separate policy decision.
