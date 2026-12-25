@@ -10,17 +10,7 @@
             </dl>
         </section>
         <section id="movement-changes-panel" role="tabpanel" aria-labelledby="movement-changes-tab" x-show="activeTab === 'changes'" x-cloak>
-            <div class="ui-audit-list">
-                {% for event in events %}
-                    <article class="ui-audit-event">
-                        <header><div><strong>{{ event.kind }}</strong><p>{{ event.actor }}</p></div><time>{{ event.when|date:'M j, Y, g:i A' }}</time></header>
-                        {% if event.changes %}<table class="ui-audit-diff" aria-label="{{ event.kind }} values"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>{% for change in event.changes %}<tr><td>{{ change.field }}</td><td>{{ change.before }}</td><td>{{ change.after }}</td></tr>{% endfor %}</tbody></table>{% endif %}
-                        {% if event.deleted_values %}<div class="ui-audit-reason"><strong>Values retained at deletion</strong><dl>{% for label,value in event.deleted_values.items %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></div>{% endif %}
-                        <div class="ui-audit-reason"><strong>{% if event.kind == 'Deleted' %}Reason for deletion{% elif event.kind == 'Corrected' %}Reason for correction{% else %}Reason{% endif %}</strong><p>{{ event.reason }}</p></div>
-                        {% if event.impact != None %}<div class="ui-audit-impact">Stock impact: <strong>{{ event.impact_text }}</strong><p>{{ event.stock_before }} → <strong>{{ event.stock_after }}</strong></p></div>{% endif %}
-                    </article>
-                {% empty %}<p class="ui-form-help">No changes recorded. This entry predates change tracking.</p>{% endfor %}
-            </div>
+            {% include 'components/history/change_history.html' with empty_message='No changes recorded. This entry predates change tracking.' %}
         </section>
     </div>
     <div class="ui-actions ui-modal-actions"><a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Close</a>{% if can_correct %}<a class="ui-button ui-button-primary" href="{{ edit_url }}" {% if partial %}hx-get="{{ edit_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Edit movement</a>{% endif %}</div>

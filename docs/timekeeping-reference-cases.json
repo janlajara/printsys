@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "status": "user_confirmed_planning_reference",
+  "production_engine_test_run": false,
+  "cases": [
+    {
+      "id": "TK-REG-001",
+      "source": {
+        "filename": "001_GLog.txt",
+        "sha256": "9cbc7884fd0a13baed9e2c6fb28d09d58b9ec7ae49918a19f64286cffc2e8ec0",
+        "raw_file_copied_to_repository": false,
+        "machine": "1",
+        "employee_identifier": "000000017",
+        "timestamp_precision": "minute"
+      },
+      "work_date": "2025-09-16",
+      "timezone": "Asia/Manila",
+      "confirmed_assignment": "Regular",
+      "schedule": {
+        "start": "07:00",
+        "end": "18:00",
+        "paid_breaks": [
+          [
+            "09:00",
+            "09:15"
+          ],
+          [
+            "15:00",
+            "15:15"
+          ]
+        ],
+        "unpaid_breaks": [
+          [
+            "12:00",
+            "13:00"
+          ]
+        ],
+        "grace_seconds": 0
+      },
+      "rules": {
+        "shift_start_in_window": [
+          "05:00",
+          "07:00"
+        ],
+        "shift_start_in_target": "07:00",
+        "final_out_window_start_offset_seconds": 0,
+        "final_out_window_end_offset_seconds": 7200,
+        "final_out_target": "scheduled_end",
+        "windows_include_endpoints": true,
+        "lateness_basis": "after_manual_corrections_before_automatic_adjustments",
+        "late_includes_break_returns": true
+      },
+      "events": [
+        {
+          "source_row": 1468,
+          "source_sequence": "001467",
+          "raw_local_timestamp": "2025/09/16  06:58",
+          "device_direction": null,
+          "expected_direction": "IN",
+          "expected_work_credit_local_time": "07:00",
+          "expected_utc_timestamp": "2025-09-15T22:58:00+00:00"
+        },
+        {
+          "source_row": 1483,
+          "source_sequence": "001482",
+          "raw_local_timestamp": "2025/09/16  09:00",
+          "device_direction": null,
+          "expected_direction": "OUT",
+          "expected_work_credit_local_time": "09:00",
+          "expected_utc_timestamp": "2025-09-16T01:00:00+00:00"
+        },
+        {
+          "source_row": 1502,
+          "source_sequence": "001501",
+          "raw_local_timestamp": "2025/09/16  09:12",
+          "device_direction": null,
+          "expected_direction": "IN",
+          "expected_work_credit_local_time": "09:12",
+          "expected_utc_timestamp": "2025-09-16T01:12:00+00:00"
+        },
+        {
+          "source_row": 1516,
+          "source_sequence": "001515",
+          "raw_local_timestamp": "2025/09/16  12:00",
+          "device_direction": null,
+          "expected_direction": "OUT",
+          "expected_work_credit_local_time": "12:00",
+          "expected_utc_timestamp": "2025-09-16T04:00:00+00:00"
+        },
+        {
+          "source_row": 1542,
+          "source_sequence": "001541",
+          "raw_local_timestamp": "2025/09/16  13:00",
+          "device_direction": null,
+          "expected_direction": "IN",
+          "expected_work_credit_local_time": "13:00",
+          "expected_utc_timestamp": "2025-09-16T05:00:00+00:00"
+        },
+        {
+          "source_row": 1551,
+          "source_sequence": "001550",
+          "raw_local_timestamp": "2025/09/16  15:02",
+          "device_direction": null,
+          "expected_direction": "OUT",
+          "expected_work_credit_local_time": "15:02",
+          "expected_utc_timestamp": "2025-09-16T07:02:00+00:00"
+        },
+        {
+          "source_row": 1565,
+          "source_sequence": "001564",
+          "raw_local_timestamp": "2025/09/16  15:16",
+          "device_direction": null,
+          "expected_direction": "IN",
+          "expected_work_credit_local_time": "15:16",
+          "expected_utc_timestamp": "2025-09-16T07:16:00+00:00"
+        },
+        {
+          "source_row": 1570,
+          "source_sequence": "001569",
+          "raw_local_timestamp": "2025/09/16  18:00",
+          "device_direction": null,
+          "expected_direction": "OUT",
+          "expected_work_credit_local_time": "18:00",
+          "expected_utc_timestamp": "2025-09-16T10:00:00+00:00"
+        }
+      ],
+      "expected_seconds": {
+        "expected": 36000,
+        "work_including_paid_breaks": 35940,
+        "paid_break_credit_included_in_work": 1800,
+        "late": 60,
+        "unaccounted_including_late": 60,
+        "leave": 0,
+        "overtime": 0,
+        "rest_day_work": 0
+      },
+      "confirmed_interpretation": {
+        "first_in_adjusts_from": "06:58",
+        "first_in_adjusts_to": "07:00",
+        "late_gap": [
+          "15:15",
+          "15:16"
+        ],
+        "paid_breaks_count_once": true,
+        "late_not_added_again_to_unaccounted": true
+      },
+      "remaining_scope": "This approved day does not validate all employee assignments, other dates, repeated swipes, overnight shifts or the unimplemented production engine."
+    }
+  ]
+}

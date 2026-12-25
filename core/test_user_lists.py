@@ -8,7 +8,7 @@ class UserListTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='list-admin', password='test-pass')
-        cls.viewer = get_user_model().objects.create_user(username='list-viewer', password='test-pass')
+        cls.viewer = get_user_model().objects.create_user(username='list-viewer', is_staff=True, password='test-pass')
         for number in range(12):
             get_user_model().objects.create_user(username=f'operator{number:02}', email=f'operator{number:02}@example.com')
         Role.objects.create(name='Operator', description='Inventory operations')

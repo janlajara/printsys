@@ -1,0 +1,29 @@
+<section data-modal-title="{{ title }}" data-modal-size="wide" x-data="{activeTab: 'details'}">
+{% include 'components/navigation/tabs.html' with tabs=employee_tabs tab_id='employee' tab_label='Employee information' local_tabs=True %}
+<section id="employee-details-panel" class="tk-employee-details" role="tabpanel" aria-labelledby="employee-details-tab" x-show="activeTab === 'details'">
+<form method="post" action="{{ action_url }}"{% if partial %} hx-post="{{ action_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>{% csrf_token %}
+{% if form.non_field_errors %}<div class="ui-field-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% if field.errors %}<div class="ui-field-error" role="alert">{{ field.errors }}</div>{% endif %}{% endfor %}
+<div class="ui-editor-fields ui-editor-fields-stacked">
+<div class="ui-editor-field-pair">
+{% include 'components/forms/editor_field.html' with field=form.user %}
+{% include 'components/forms/editor_field.html' with field=form.shift %}
+</div>
+<div class="ui-editor-field-pair">
+{% include 'components/forms/editor_field.html' with field=form.source %}
+{% include 'components/forms/editor_field.html' with field=form.identifier %}
+</div>
+<div class="ui-editor-date-pair">
+{% include 'components/forms/editor_field.html' with field=form.effective %}
+{% include 'components/forms/editor_field.html' with field=form.end %}
+</div>
+{% include 'components/forms/editor_field.html' with field=form.active %}
+</div>
+{% include 'components/forms/modal_actions.html' with submit_label='Save' plain_footer=True %}
+</form>
+</section>
+<section id="employee-changes-panel" role="tabpanel" aria-labelledby="employee-changes-tab" x-show="activeTab === 'changes'" x-cloak>
+{% include 'components/history/change_history.html' %}
+<div class="ui-actions ui-modal-actions"><a class="ui-button" href="{{ cancel_url }}" data-ui-modal-close>Close</a></div>
+</section>
+</section>

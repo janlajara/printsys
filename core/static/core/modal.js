@@ -36,7 +36,7 @@
             modal.querySelector('[data-ui-modal-title]').textContent = content.dataset.modalTitle;
             modal.dataset.size = content.dataset.modalSize || '';
         }
-        modal.querySelector('[data-ui-modal-body] input:not([type="hidden"]), [data-ui-modal-body] textarea, [data-ui-modal-body] select')?.focus();
+        modal.querySelector('[data-ui-modal-body] input:not([type="hidden"]):not(:disabled):not([readonly]), [data-ui-modal-body] textarea:not(:disabled):not([readonly]), [data-ui-modal-body] select:not(:disabled)')?.focus();
     });
     document.addEventListener('htmx:afterRequest', event => {
         const modal = modalFor(event);

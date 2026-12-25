@@ -15,7 +15,7 @@ from inventory.reporting import build_report, category_chart, quantity_parts
 class DashboardExportTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(username='export-test', password='test-pass')
+        cls.user = get_user_model().objects.create_user(username='export-test', is_staff=True, password='test-pass')
         cls.start = timezone.localdate() - timedelta(days=30)
         cls.end = timezone.localdate() - timedelta(days=2)
         cls.paper = ItemCategory.objects.create(name='Paper')

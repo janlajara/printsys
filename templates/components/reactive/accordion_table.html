@@ -1,0 +1,9 @@
+{% load unfold %}
+{% with cell_offset=selection_column|yesno:'2,1' %}
+<div class="ui-table-scroll"><table class="ui-table" aria-label="{{ label }}"><thead><tr>{% for column in columns %}<th scope="col"{% if column.width %} style="width:{{ column.width }}"{% endif %}{% if column.numeric %} class="ui-number"{% endif %}>{{ column.label }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% if selection_column %}<td><input type="checkbox" class="ui-checkbox" name="{{ selection_name|default:'selected' }}" value="{{ row.key }}" aria-label="Select {{ row.label }}" data-ui-row-select {% if row.selected %}checked{% endif %} {% if not row.enabled %}disabled{% endif %}></td>{% endif %}<th scope="row">{% if row.expandable %}<button type="button" class="ui-table-link" id="{{ table_id }}-{{ row.key }}-trigger" data-ui-expand aria-expanded="false" aria-controls="{{ table_id }}-{{ row.key }}-details">{{ row.label }}</button>{% else %}{{ row.label }}{% endif %}</th>{% for cell in row.cells %}{% with column_index=forloop.counter0|add:cell_offset %}{% with header=columns|index:column_index %}<td{% if header.numeric %} class="ui-number"{% endif %} data-label="{{ header.label }}">{{ cell }}</td>{% endwith %}{% endwith %}{% endfor %}</tr>
+{% if row.expandable %}<tr id="{{ table_id }}-{{ row.key }}-details" hidden><td colspan="{{ columns|length }}">{% include row.detail_template with detail=row.detail %}</td></tr>{% endif %}
+{% empty %}<tr><td colspan="{{ columns|length }}" class="ui-empty-state">No records to show.</td></tr>{% endfor %}
+</tbody></table></div>
+
+{% endwith %}

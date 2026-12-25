@@ -16,7 +16,7 @@ class ModelDetailHeadingTests(TestCase):
     def setUpTestData(cls):
         user_model = get_user_model()
         cls.admin = user_model.objects.create_superuser(username='title-admin', password='test-pass')
-        cls.viewer = user_model.objects.create_user(username='title-viewer', password='test-pass')
+        cls.viewer = user_model.objects.create_user(username='title-viewer', is_staff=True, password='test-pass')
         user = user_model.objects.create_user(username='title-user', first_name='Ada', last_name='Record')
         linked_user = user_model.objects.create_user(username='title-linked', first_name='SSO', last_name='Record')
         sso_model = apps.get_model('django_microsoft_sso', 'MicrosoftSSOUser')

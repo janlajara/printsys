@@ -34,6 +34,7 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS","127.0.0.1").split(",")
 # Application definition
 
 INSTALLED_APPS = [
+    'timekeeping',
     "unfold",
     "unfold.contrib.forms",
     "unfold.contrib.inlines",
@@ -231,7 +232,7 @@ UNFOLD = {
                 ],
             },
             {
-                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="inventory-navigation-label">Inventory</span>', 'inventory'),
+                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="ui-navigation-group-label">Inventory</span>', 'inventory'),
                 "collapsible": True,
                 "items": [
                     {"title": "Items", "link": reverse_lazy("admin:inventory_item_changelist"),
@@ -241,6 +242,16 @@ UNFOLD = {
                     {"title": "Settings", "link": reverse_lazy("inventory-settings"),
                      "permission": lambda request: request.user.is_superuser},
                 ],
+            },
+
+            {
+                "title": format_html('<span class="material-symbols-outlined md-18 mr-3" aria-hidden="true">{}</span><span class="ui-navigation-group-label">Timekeeping</span>', 'schedule'), "collapsible": True,
+                "items": [{"title": "Imports", "link": reverse_lazy("timekeeping:imports"),
+                           "permission": lambda request: request.user.is_active and request.user.is_superuser},
+                          {"title": "Attendance reports", "link": reverse_lazy("timekeeping:reports"),
+                           "permission": lambda request: request.user.is_active and request.user.is_superuser},
+                          {"title": "Settings", "link": reverse_lazy("timekeeping:settings"),
+                           "permission": lambda request: request.user.is_active and request.user.is_superuser}],
             },
         ],
     },

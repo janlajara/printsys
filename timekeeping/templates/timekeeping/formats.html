@@ -1,0 +1,6 @@
+{% extends 'timekeeping/base.html' %}
+{% block timekeeping_content %}
+<h1 class="ui-record-title">Imports</h1>
+<div class="ui-tab-toolbar">{% include 'components/navigation/tabs.html' with navigation_tabs=True tab_label='Imports' %}</div>
+<div class="ui-surface tk-settings tk-settings-narrow"><div class="ui-panel-heading"><h2>Import formats</h2><a class="ui-button ui-button-primary" href="{% url 'timekeeping:format-add' %}">Add</a></div>{% include 'components/reactive/table_region.html' %}</div>
+{% endblock %}

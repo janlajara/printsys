@@ -1,0 +1,13 @@
+{% extends 'timekeeping/base.html' %}
+{% block timekeeping_content %}
+<div class="ui-record-header"><div class="ui-record-identity"><h1 class="ui-record-title">{{ title }}</h1></div>{% if not shift.archived %}<div class="ui-actions"><span class="ui-muted" data-dirty hidden>Unsaved changes</span><a class="ui-button" href="{{ request.path }}">Discard changes</a><button class="ui-button ui-button-primary" type="submit" form="tk-shift-form">Save</button></div>{% endif %}</div>
+<div class="tk-shift-content">
+<form method="post" id="tk-shift-form" data-shift-editor {% if shift.archived %}data-readonly="true"{% endif %}>{% csrf_token %}
+{{ form.non_field_errors }}{{ form.configuration }}{{ form.edit_token }}<div class="ui-field-error" role="alert">{{ form.configuration.errors }}</div>
+<fieldset class="ui-form-surface ui-form-two-column" {% if shift.archived %}disabled{% endif %}>{% for field in form %}{% if not field.is_hidden %}<div class="ui-field">{{ field.label_tag }}{{ field }}<div class="ui-field-error">{{ field.errors }}</div></div>{% endif %}{% endfor %}</fieldset>
+<section class="tk-days ui-surface"><div class="ui-panel-heading"><h2>Days</h2>{% if not shift.archived %}<button type="button" class="ui-button" data-config-add="group">Add</button>{% endif %}</div><div data-schedule-groups></div></section>
+</form>
+{{ config|json_script:'tk-shift-configuration' }}
+{% if shift.pk %}<details class="tk-days"><summary>Change history</summary><div class="ui-audit-list">{% for event in history %}<article class="ui-audit-event"><header><div>{{ event.action }}<p>{{ event.actor_name }}</p></div><time>{{ event.at|date:'d M Y H:i' }}</time></header><p class="ui-muted">Effective from {{ event.effective|date:'d M Y' }}</p></article>{% empty %}<p class="ui-empty-state">No changes recorded.</p>{% endfor %}</div></details>{% if not shift.archived %}<div class="ui-actions tk-days"><a class="ui-button ui-button-danger ui-delete-action" href="{% url 'timekeeping:shift-remove' shift.pk %}" hx-get="{% url 'timekeeping:shift-remove' shift.pk %}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false">{% if referenced %}Archive{% else %}Delete{% endif %}</a></div>{% endif %}{% endif %}
+</div>
+{% endblock %}

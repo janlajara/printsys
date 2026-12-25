@@ -1,0 +1,4 @@
+{% extends 'unfold/layouts/base_simple.html' %}
+{% load static %}
+{% block extrahead %}{{ block.super }}{% include 'components/reactive/assets.html' %}<script src="{% static 'core/modal.js' %}"></script><script src="{% static 'core/accordion.js' %}"></script><script src="{% static 'core/tabs.js' %}"></script><script src="{% static 'timekeeping/configuration.js' %}?v=20261225-layout" defer></script><script src="{% static 'timekeeping/imports.js' %}" defer></script><link rel="stylesheet" href="{% static 'timekeeping/configuration.css' %}?v=20261225-layout">{% endblock %}
+{% block content %}{% block timekeeping_content %}{% endblock %}{% include 'components/reactive/modal.html' %}{% endblock %}

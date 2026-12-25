@@ -24,6 +24,7 @@ from core.views import dashboard, dashboard_pdf
 from inventory import settings_views
 
 urlpatterns = [
+    path('admin/timekeeping/', include('timekeeping.urls')),
     path('admin/inventory/settings/', settings_views.inventory_settings, name='inventory-settings'),
     path('admin/inventory/settings/<str:kind>/table/', settings_views.inventory_settings_table, name='inventory-settings-table'),
     path('admin/inventory/settings/<str:kind>/add/', settings_views.inventory_settings_edit, name='inventory-settings-add'),

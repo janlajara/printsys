@@ -14,7 +14,7 @@ class MovementHistoryTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='history-admin',password='test-pass')
-        cls.viewer = get_user_model().objects.create_user(username='history-viewer',password='test-pass')
+        cls.viewer = get_user_model().objects.create_user(username='history-viewer', is_staff=True,password='test-pass')
         cls.category = ItemCategory.objects.create(name='Paper')
         cls.item = Item.objects.create(name='Paper',category=cls.category,individual_uom='sheet',pack_uom='ream',pack_quantity=500)
         cls.other = Item.objects.create(name='Other',category=cls.category,individual_uom='sheet')

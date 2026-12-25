@@ -9,7 +9,7 @@ class SupplierDetailComponentsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='supplier-editor', password='test-pass')
-        cls.viewer = get_user_model().objects.create_user(username='supplier-viewer', password='test-pass')
+        cls.viewer = get_user_model().objects.create_user(username='supplier-viewer', is_staff=True, password='test-pass')
         cls.supplier = Supplier.objects.create(name='Paper supplier', email='orders@example.com', notes='Existing notes')
 
     def setUp(self):

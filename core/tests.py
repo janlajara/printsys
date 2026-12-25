@@ -13,7 +13,7 @@ from inventory.models import Item, ItemCategory, StockMovement, StockMovementPur
 class ReactiveDashboardTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(username='dashboard', password='test-pass', is_active=True)
+        cls.user = get_user_model().objects.create_user(username='dashboard', is_staff=True, password='test-pass', is_active=True)
         cls.category = ItemCategory.objects.create(name='Paper')
         cls.other_category = ItemCategory.objects.create(name='Ink')
         cls.today = timezone.localdate()
@@ -280,7 +280,7 @@ class FixtureDashboardTests(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_user(username='fixture-dashboard', password='test-pass')
+        cls.user = get_user_model().objects.create_user(username='fixture-dashboard', is_staff=True, password='test-pass')
         cls.item = Item.objects.filter(pack_quantity__gt=1, pack_uom__isnull=False).exclude(pack_uom='').first()
         cls.purpose = StockMovementPurpose.objects.filter(is_active=True).first()
 

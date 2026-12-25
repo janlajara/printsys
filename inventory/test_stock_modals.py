@@ -105,7 +105,7 @@ class StockModalTests(TestCase):
         self.client.logout()
         response = self.client.get(self.deposit, HTTP_HX_REQUEST='true')
         self.assertIn('HX-Redirect', response)
-        viewer = get_user_model().objects.create_user(username='viewer', password='test-pass')
+        viewer = get_user_model().objects.create_user(username='viewer', is_staff=True, password='test-pass')
         self.client.force_login(viewer)
         self.assertEqual(self.client.post(self.deposit, self.data, HTTP_HX_REQUEST='true').status_code, 403)
         self.client.force_login(self.admin)

@@ -423,3 +423,175 @@ use the shared tab styling in `navigation_tabs` mode, with `aria-current` for th
 active page. User detail Account settings and Personal info sections opt into
 `ui_narrow_form_sections`, rendering at two-thirds width above 1000px and full
 width below that breakpoint. Create pages retain their current form width.
+
+## Shared expandable tables, interval timelines, and issue indicators
+
+These three components are accepted app-wide design conventions. Phase 1 provides
+`accordion_table.html` and `core/accordion.js` with a dynamic renderer used by the
+staged shift editor. Nested import/report integrations remain in later phases.
+The interval timeline and issue indicator are still delivery targets, not existing
+production templates; follow the timekeeping implementation plan. Reuse the existing Unfold tokens, HTMX/Alpine assets, tables, buttons,
+loading/error scopes and modal framework. No new frontend framework or build step.
+
+| Component target | Purpose | Initial consumers |
+| --- | --- | --- |
+| `components/reactive/accordion_table.html` | Semantic data table with expandable detail rows, including nested levels | Shift day groups; import preview report groups; attendance employee/date groups |
+| `components/reactive/interval_timeline.html` | Compact proportional timeline of classified time intervals | Expanded attendance rows in Per Employee and Per Day views |
+| `components/reactive/issue_indicator.html` | Compact warning indicator with individually readable issue messages | Attendance employee/date rows and their review filters |
+
+### Expandable table contract
+
+Extend the shared table/region conventions instead of creating an independent
+sorting, pagination, selection or request framework. Keep ordinary data tables as
+the default when row details are unnecessary.
+
+- Context supplies a unique table ID, column definitions/widths/numeric alignment,
+  stable row keys, escaped labels/cells, optional actions and selection controls,
+  `expandable` state, and detail content or an authorized detail-fragment URL.
+  Detail content is rendered from trusted templates, never untrusted HTML strings.
+- Each expandable row has a native button with a meaningful name, stable ID,
+  `aria-expanded` and `aria-controls`. Render details in a separate table row whose
+  cell spans every visible column. Hide collapsed content from keyboard and screen
+  readers. A visual chevron indicates state; whole-row pointer activation is an
+  enhancement, not the only interaction.
+- Enter/Space toggles the trigger. Keep native focus order; buttons, links, inputs
+  and selection checkboxes perform their own actions without toggling expansion.
+  Checkbox selection and expansion are separate state values.
+- Support nested groups through unique IDs and consistent indentation. Related
+  employee/date duration columns align, and all expanded content shares the same
+  left indent and right padding. Do not visually invent a second table header if
+  the nested data has the same columns; retain accessible column associations.
+- Non-expandable rows have no chevron or expansion button. A rest day without hours
+  is an example; a scheduled day with missing punches still needs review details.
+- Expansion mode is configurable per table (single open row or multiple). Preserve
+  expansion by row key, not index, through sort/filter/page and HTMX refreshes;
+  keep off-page state without rendering off-page details. Do not reopen another row
+  when sorting changes order. Selection must not disappear during fragment updates.
+- Each table retains its independent query-parameter prefix, existing sort/page-size
+  behavior, empty state, loading overlay and retryable error behavior. Newer requests
+  supersede stale responses. When replacing a focused trigger, restore focus to its
+  equivalent trigger or the nearest surviving control.
+- Constrain horizontal overflow to the table wrapper at narrow sizes. Keep focus
+  rings visible and avoid nested page-level scrolling containers.
+
+Settings uses an explicit width choice rather than forcing all tables to be narrow.
+Employee/configuration lists, including **Timekeeping / Settings / Shift schedules**,
+use the left two-thirds pattern above 1000px and full width below, respecting the
+shared page gutter. Other tables may opt into full width where their page requires
+it; this does not change existing Inventory Settings or employee-list widths.
+
+### Segmented interval timeline contract
+
+This is a presentation component; the attendance calculation engine supplies the
+intervals and durations. The component must not infer attendance, leave entitlement,
+publication readiness, or payroll treatment.
+
+- Context supplies a unique ID, accessible label, start/end instants, timezone,
+  ordered non-overlapping segments, stable category identities/display labels,
+  counted durations and display-unit rules. End can be on the next date; never
+  normalize overnight periods into a negative or zero-duration day.
+- Segment widths represent elapsed time relative to the displayed range. Use one
+  thin horizontal bar (timekeeping default 24px) with clear start/end labels. Do
+  not turn zero durations into visible credited segments or assign gaps a status
+  without an explicit engine result. Handle an empty/invalid range with a concise
+  empty state, not division by zero.
+- Use explicit theme-aware CSS token mappings rather than constructing Tailwind
+  classes that may not exist in Unfold's compiled stylesheet. Timekeeping maps
+  Worked to green-500, Paid break to green-300, leave to blue, Late to yellow,
+  Unaccounted to gray darker than Unpaid break. Preserve the agreed tokens in both
+  report groupings; keep adequate text contrast in each theme.
+- Never depend on color alone: accessible segment descriptions contain start/end,
+  status and duration; a wrapping legend includes each status and total. Preserve
+  separate leave identities in data even when summary tables combine Leaves.
+- Late has no warning icon or duration text inside its bar; its legend uses minutes.
+  Other segment labels appear only if they fit; never hide essential information
+  when a segment is too small. Tooltips supplement accessible text/legend.
+- Use only actual statuses (Worked, Paid break, Unpaid break/lunch, Late,
+  Unaccounted, or the full out-of-office classification). No explanatory invented
+  statuses such as “within leave span.” Share the same renderer in all views.
+- Keep labels/legend readable on narrow screens, respect reduced motion, and avoid
+  animations or input controls that imply this display edits attendance.
+
+### Issue indicator and multiline disclosure contract
+
+- Context supplies a unique ID, an escaped issue list with stable identities and
+  messages, severity/accessible name and optional detail target. Do not infer
+  issues from a yellow color or from formatted duration strings. An empty list
+  renders no warning indicator.
+- Default timekeeping presentation is a small yellow warning-icon badge beside
+  the employee name. Use the established icon sizing/focus treatment and avoid a
+  verbose Needs review label or an extra table column.
+- Show one issue per line using an actual list or preserved line breaks; messages
+  wrap independently. Bound the disclosure to the visible page and prevent
+  clipping by table scroll/surface containers or nested accordions.
+- Hover and keyboard focus reveal the supplemental tooltip. Escape dismisses it;
+  it remains available while the pointer moves over its content. Provide touch/
+  click disclosure and a screen-reader-readable issue list/description, so review
+  information is not hover-only. Keep interactive actions outside tooltip content.
+- The accessible name conveys that issues exist; associate the list/description
+  with the trigger. Announce changed issue counts politely without moving focus.
+  Escape all messages; no HTML insertion from imported files or error text.
+- The server owns issue generation and publication-blocking decisions. Requires
+  review filtering, row indicators and publication validation use the same issue
+  data; rendering the tooltip must not change domain state.
+
+### Delivery and acceptance
+
+Implement the expandable-table foundation in Phase 1 and reuse it in the Phase 2
+import preview. Phase 3 supplies tested interval/issue data only, with no new page.
+Implement the shared timeline and issue disclosure in Phase 4 and reuse all three
+in the Phase 5 report workflow. Phase 6 validates them end to end.
+
+Acceptance covers keyboard and touch use, focus after fragment swaps, independent
+selection/expansion, nested column alignment, two-thirds-width shift lists, narrow and
+light/dark layouts, multiline messages, escaped content, zero/overnight intervals,
+and preservation of report state during refresh. Add meaningful shared-component
+interaction tests and domain engine tests; avoid page-specific copies of these
+components or tests that only check duplicated markup.
+
+## Shared change history and editor sidebar
+
+`components/history/change_history.html` renders the stock movement audit timeline
+and the timekeeping employee history. Supply `events` with `kind`, `actor`, `when`,
+optional `effective`, and `changes` containing `field`, `before`, `after`. Optional
+`reason`, `deleted_values` and stock-impact fields preserve movement history details.
+Text is escaped and line breaks in values use the existing audit-diff styles.
+`empty_message` customizes the empty state. Adapt domain snapshots to this context;
+do not duplicate the audit markup or present unchanged current form values as history.
+
+`ui-editor-history-layout` places a form in the left two-thirds and audit history
+in the right third, stacking below 800px. The shared modal's `extra-wide` size is
+72rem maximum, bounded by viewport insets. `ui-editor-date-pair` groups effective
+start/end fields. `components/forms/editor_field.html` shares labels, errors,
+help text and inline checkbox presentation. This layout also applies to full-page
+fallback forms; it does not couple history rendering to an editing endpoint.
+
+Timekeeping's employee editor uses the existing `wide` (40rem) modal, keeping its
+effective-date fields side by side. Its Details and Change history tabs reuse
+`components/navigation/tabs.html` with `local_tabs=True` and `core/tabs.js`, as in
+stock movement. Details is selected on opening and validation responses; switching
+tabs uses `x-show` so unsaved edits remain intact. Save/Cancel belong to Details,
+while the read-only history tab has Close. Tab changes do not alter the page URL. It retains the shared history renderer
+and stored audit records; the optional sidebar/extra-wide layout remains available
+for other editors that need it.
+
+Shared modal editor labels omit trailing colons and mark required non-checkbox
+fields with `*`. Form-level validation uses `ui-field-error` with `role="alert"`.
+The shared modal's initial-focus selector skips disabled and readonly fields,
+including controls disabled through a fieldset, and targets an editable control.
+
+
+Timekeeping's employee modal separates tabs from the Details form by 1.25rem;
+Change history uses the shared audit renderer's equivalent top spacing. Include the
+scoped event count in the tab label, e.g. `Change history (2)`, matching stock
+movement. The shared form footer accepts `plain_footer=True` for borderless,
+non-sticky actions; existing editors retain their default footer behavior.
+Shift day/period editors reuse the shared modal shell with `compact` (30rem) sizing,
+inline checkboxes and paired start/end controls. Shift detail content uses the left
+two-thirds above 1000px and full width below; header actions remain at top right.
+
+The shared accordion template now accepts `selection_column=True` and optional
+`selection_name` (default `selected`). Include a selection heading in `columns`;
+rows supply `key`, `selected` and `enabled`. Checkboxes expose `data-ui-row-select`
+and remain independent of expansion triggers. Column `width` is honored for stable
+report impact layout. Import-specific behavior lives in `timekeeping/imports.js`.

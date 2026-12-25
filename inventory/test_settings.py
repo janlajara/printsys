@@ -13,7 +13,7 @@ class InventorySettingsTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='settings-admin', password='test-pass')
-        cls.user = get_user_model().objects.create_user(username='settings-user', password='test-pass')
+        cls.user = get_user_model().objects.create_user(username='settings-user', is_staff=True, password='test-pass')
         cls.category = ItemCategory.objects.create(name='Paper', attributes=['Size'])
         cls.purpose = StockMovementPurpose.objects.create(name='Purchase')
         cls.item = Item.objects.create(name='Paper A4', individual_uom='sheet', category=cls.category)

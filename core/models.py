@@ -58,7 +58,9 @@ class User(AbstractUser):
             return True
         return perm in self.get_all_permissions(obj)
 
-    def save(self, *args, **kwargs):
-        self.is_staff = True
-        super().save(*args, **kwargs)
+    # Participation is independent of authentication and admin access.
+    timekeeping_enabled = models.BooleanField(default=False)
+    timekeeping_start = models.DateField(null=True, blank=True)
+    timekeeping_end = models.DateField(null=True, blank=True)
+    timekeeping_edit_token = models.PositiveIntegerField(default=0)
 

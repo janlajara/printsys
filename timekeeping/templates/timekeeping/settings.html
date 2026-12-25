@@ -1,0 +1,12 @@
+{% extends 'timekeeping/base.html' %}
+{% block timekeeping_content %}
+<h1 class="ui-record-title">Timekeeping settings</h1>
+<div class="ui-tab-toolbar">{% include 'components/navigation/tabs.html' with navigation_tabs=True tab_label='Timekeeping settings' %}</div>
+<div class="ui-surface tk-settings tk-settings-narrow">
+<div class="ui-panel-heading">
+<form method="get"><input type="hidden" name="section" value="{{ section }}"><label>{% if section == 'schedules' %}<input type="checkbox" name="archived" value="1" {% if archived %}checked{% endif %} onchange="this.form.submit()"> Show archived{% else %}<input type="checkbox" name="inactive" value="1" {% if inactive %}checked{% endif %} onchange="this.form.submit()"> Show inactive{% endif %}</label><noscript><button class="ui-button">Apply</button></noscript></form>
+<a class="ui-button ui-button-primary" href="{{ add_url }}"{% if section == 'employees' %} hx-get="{{ add_url }}" hx-target="#ui-modal-body" hx-swap="innerHTML" hx-push-url="false"{% endif %}>Add</a>
+</div>
+{% include 'components/reactive/table_region.html' %}
+</div>
+{% endblock %}

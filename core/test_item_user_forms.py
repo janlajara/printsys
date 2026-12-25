@@ -14,7 +14,7 @@ class ItemUserFormTests(TestCase):
     def setUpTestData(cls):
         cls.admin = get_user_model().objects.create_superuser(username='form-admin', password='test-pass')
         cls.user = get_user_model().objects.create_user(username='form-user', password='old-test-password')
-        cls.viewer = get_user_model().objects.create_user(username='form-viewer', password='test-pass')
+        cls.viewer = get_user_model().objects.create_user(username='form-viewer', is_staff=True, password='test-pass')
         cls.role = Role.objects.create(name='Operator')
         cls.category = ItemCategory.objects.create(name='Paper', attributes=['Brand', 'Size'])
         cls.plain = ItemCategory.objects.create(name='No attributes')
