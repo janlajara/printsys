@@ -7,9 +7,9 @@
 .ui-user-access-layout .ui-form-value, .ui-user-access-layout .related-widget-wrapper { width: 100%; max-width: none; }
 .ui-user-access-layout .ui-form-label { padding: 0; margin-bottom: .5rem; }
 .ui-user-access-layout .ui-access-role-row { margin-bottom: 0; }
-.ui-user-effective-access .ui-access-area { width: 40%; }
-.ui-user-effective-access .ui-access-level { width: 25%; }
-.ui-user-effective-access .ui-access-source { width: 35%; }
+.ui-effective-access-section .ui-access-area { width: 40%; }
+.ui-effective-access-section .ui-access-level { width: 25%; }
+.ui-effective-access-section .ui-access-source { width: 35%; }
 .ui-access-columns .ui-form-surface, .ui-access-narrow .ui-form-surface, .ui-access-section { margin-bottom: 1.5rem; }
 .ui-access-section { padding: 1.5rem; }
 .ui-access-section > .ui-form-field { padding: 0; display: block; border: 0; }

@@ -1,0 +1,6 @@
+<section class="ui-form-surface ui-access-section ui-effective-access-section" aria-label="Effective access">
+        <div class="ui-access-heading"><h3>Effective access</h3><span class="ui-muted" data-access-status role="status" aria-live="polite">{% if request.user.is_superuser %}Preview · Save to apply changes{% else %}Read-only{% endif %}</span></div>
+        <table class="ui-access-table ui-effective-access"><colgroup><col class="ui-access-area"><col class="ui-access-level"><col class="ui-access-source"></colgroup><thead><tr><th scope="col">Area</th><th scope="col">Access</th><th scope="col">Source</th></tr></thead><tbody data-access-rows>
+            {% for row in ui_access_rows %}<tr><td>{{ row.label }}</td><td>{{ row.level }}</td><td>{{ row.sources }}</td></tr>{% empty %}<tr><td colspan="3" class="ui-muted">No permissions assigned</td></tr>{% endfor %}
+        </tbody></table>
+    </section>

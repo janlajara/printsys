@@ -1,7 +1,7 @@
 /* Read-only preview of the current form's pending access assignments. */
 (() => {
   function init(root = document) {
-    root.querySelectorAll('[data-user-access-preview]').forEach(host => {
+    root.querySelectorAll('[data-access-preview]').forEach(host => {
       if (host.dataset.previewReady) return;
       const form = host.closest('form');
       if (!form) return;
@@ -23,7 +23,7 @@
       async function refresh() {
         controller?.abort();
         const active = new AbortController(); controller = active;
-        const url = new URL(host.dataset.userAccessPreview, location.href);
+        const url = new URL(host.dataset.accessPreview, location.href);
         for (const name of ['groups', 'roles']) {
           for (const option of form.querySelector(`select[name="${name}"]`)?.selectedOptions || []) url.searchParams.append(name, option.value);
         }
@@ -43,13 +43,13 @@
             rows.append(row);
           }
           if (!body.rows.length) empty('No permissions assigned');
-          inherited.replaceChildren();
-          for (const grant of body.inherited) inherited.append(text('span', grant.role + ' · via ' + grant.group, 'ui-access-pill'));
-          if (!body.inherited.length) inherited.append(text('span', 'No inherited roles', 'ui-muted'));
+          inherited?.replaceChildren();
+          for (const grant of body.inherited) inherited?.append(text('span', grant.role + ' · via ' + grant.group, 'ui-access-pill'));
+          if (!body.inherited.length) inherited?.append(text('span', 'No inherited roles', 'ui-muted'));
           status.textContent = 'Preview · Save to apply changes';
         } catch (error) {
           if (controller !== active || error.name === 'AbortError') return;
-          empty('Preview unavailable'); inherited.replaceChildren(text('span', 'Preview unavailable', 'ui-muted'));
+          empty('Preview unavailable'); inherited?.replaceChildren(text('span', 'Preview unavailable', 'ui-muted'));
           status.textContent = 'Could not update preview. Change an assignment to retry.';
         } finally {
           if (controller === active) host.removeAttribute('aria-busy');

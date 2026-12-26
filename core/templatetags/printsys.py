@@ -6,6 +6,14 @@ register = template.Library()
 
 @register.simple_tag(takes_context=True)
 def custom_header_title(context):
+    opts = context.get('opts')
+    access_kind = {'core.user': 'users', 'auth.group': 'groups', 'core.role': 'roles'}.get(
+        opts.label_lower if opts else '')
+    if access_kind:
+        from core.access_management import access_breadcrumbs
+        return render_to_string('unfold/helpers/header_title.html', request=context.request,
+                                context={'parts': access_breadcrumbs(access_kind,
+                                    record_page=not context.get('cl'), add=bool(context.get('add')))})
     if context.get('ui_breadcrumbs'):
         return render_to_string('unfold/helpers/header_title.html', request=context.request,
                                 context={'parts': context['ui_breadcrumbs']})

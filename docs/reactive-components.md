@@ -480,3 +480,14 @@ levels. The shared SVG replaces both browser arrows and Unfold’s adjacent icon
 with light/dark colors and reserved right padding. Multiple/size listboxes and
 Select2 autocomplete widgets retain their own behavior. Preserve existing widget
 classes when adding app input styling.
+
+Access Management breadcrumbs use Admin → Access Management → Users/Groups/Roles.
+On record and create pages, the tab crumb links directly to its canonical list;
+create pages append Add user/group/role. Detail titles keep record names out of
+the short breadcrumb, following the shared detail-page convention.
+
+User Access and Group detail share `components/access/effective_access.html`,
+including granted-area rows, source role names, column sizing and empty state.
+Group detail places it beneath Assigned roles and calculates the union of group
+role grants. Both use `core/user_access.js` for read-only pending previews; group
+previews omit user flags and inherited-role fields. Only Save changes assignments.

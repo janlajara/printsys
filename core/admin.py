@@ -23,7 +23,7 @@ from core.access_management import AccessManagementAdminMixin
 from .models import Role, GroupProfile
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied, ValidationError
-from core.access import AREAS, LEVELS, allowed, protected_account, effective_access, permission_names, level_from_permissions
+from core.access import AREAS, LEVELS, allowed, protected_account, effective_access, role_access_rows, permission_names, level_from_permissions
 from core.access_forms import RoleForm, GroupForm, RelationshipPicker, configure_relationship_pickers
 from core.access_admin import AreaAdminMixin, AccessAuditMixin, AccessDeleteMixin, labels, relationship_search, user_access_preview
 from django.contrib.auth import get_user_model
@@ -286,7 +286,12 @@ class GroupAdmin(AccessManagementAdminMixin, AccessDeleteMixin, AccessAuditMixin
 
     class Media:
         css = {'all': ('core/reactive.css', 'core/access.css')}
-        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/modal.js', 'core/relationship_picker.js')
+        js = ('core/reactive.js', 'core/admin_table.js', 'core/tabs.js', 'core/modal.js', 'core/relationship_picker.js', 'core/user_access.js')
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        profile = GroupProfile.objects.filter(group=obj).first() if obj and obj.pk else None
+        context['ui_access_rows'] = role_access_rows(profile.roles.all()) if profile else []
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)

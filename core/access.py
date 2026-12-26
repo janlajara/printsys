@@ -118,3 +118,10 @@ def access_rows(permissions, roles, *, active=True, superuser=False):
                        'sources': ', '.join(sorted({role.name for role, grants in roles
                            if level_from_permissions(grants, area)})) or ('Superuser' if superuser else '—')})
     return result
+
+
+def role_access_rows(roles):
+    role_grants = [(role, {f'{p.content_type.app_label}.{p.codename}' for p in role.permissions.all()})
+                   for role in roles.prefetch_related('permissions__content_type')]
+    permissions = set().union(*(grants for _, grants in role_grants))
+    return access_rows(permissions, role_grants)

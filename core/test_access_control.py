@@ -230,6 +230,32 @@ class AccessControlTests(TestCase):
         self.user.is_active = False
         self.assertEqual(effective_access(self.user), [])
 
+    def test_group_detail_reuses_effective_access_for_assigned_roles(self):
+        group = Group.objects.create(name='Group permissions')
+        profile = GroupProfile.objects.create(group=group)
+        reader = Role.objects.create(name='Group reader')
+        reader.permissions.set(role_permissions({'items': 1}))
+        writer = Role.objects.create(name='Group writer')
+        writer.permissions.set(role_permissions({'items': 2, 'suppliers': 1}))
+        profile.roles.add(reader, writer)
+        self.login(self.admin)
+        url = reverse('admin:auth_group_change', args=[group.pk])
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, 'components/access/effective_access.html')
+        rows = response.context['ui_access_rows']
+        self.assertEqual([row['label'] for row in rows], ['Items', 'Suppliers'])
+        self.assertEqual(rows[0]['level'], 'Read and write')
+        self.assertEqual(rows[0]['sources'], 'Group reader, Group writer')
+        self.grant(groups=1)
+        self.login(self.user)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'components/access/effective_access.html')
+        self.assertNotContains(response, 'data-access-preview=')
+        self.assertContains(response, 'Read and write')
+        profile.roles.clear()
+        self.assertContains(self.client.get(url), 'No permissions assigned')
+
     def test_access_deletion_uses_modal_and_retains_audit(self):
         group = Group.objects.create(name='Disposable group')
         self.login(self.admin)

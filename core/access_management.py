@@ -13,12 +13,31 @@ from core.models import Role
 from core.ui import reactive_admin_view
 
 
+def access_breadcrumbs(kind, *, record_page=False, add=False):
+    parts = [
+        {'title': 'Admin'},
+        {'title': 'Access Management', 'link': reverse('access-management')},
+        {'title': kind.title()},
+    ]
+    if record_page:
+        parts[-1]['link'] = reverse('access-management-tab', args=[kind])
+    if add:
+        parts.append({'title': 'Add ' + {'users': 'user', 'groups': 'group', 'roles': 'role'}[kind]})
+    return parts
+
+
 def access_management_active(request):
     return request.path.startswith(('/admin/access-management/', '/admin/core/user/',
                                     '/admin/auth/group/', '/admin/core/role/'))
 
 
 class AccessManagementAdminMixin:
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        from core.access import MODEL_AREAS
+        kind = MODEL_AREAS[self.opts.label_lower]
+        context['ui_breadcrumbs'] = access_breadcrumbs(kind, record_page=True, add=add)
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
     def get_actions(self, request):
         if getattr(request, 'ui_access_management', False):
             return {}
@@ -54,7 +73,7 @@ def access_management(request, kind=None):
     request.ui_access_management = True
     response = model_admin.changelist_view(request, extra_context={
         'title': 'Access Management',
-        'ui_breadcrumbs': [{'title': 'Admin'}, {'title': 'Access Management'}],
+        'ui_breadcrumbs': access_breadcrumbs(kind),
         'access_tabs': [{'label': key.title(), 'url': reverse('access-management-tab', args=[key]),
                          'active': key == kind} for key in visible],
         'access_label': kind.title(),

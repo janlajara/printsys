@@ -53,7 +53,9 @@ class ModelDetailHeadingTests(TestCase):
                 self.assertLess(html.index('id="model-record-title"'), html.index('id="content-main"'))
                 breadcrumb = html.split('aria-label="Breadcrumb"', 1)[1].split('</nav>', 1)[0]
                 opts = record._meta
-                self.assertIn(reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist'), breadcrumb)
+                kind = {'core.user': 'users', 'auth.group': 'groups', 'core.role': 'roles'}.get(opts.label_lower)
+                list_url = reverse('access-management-tab', args=[kind]) if kind else reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist')
+                self.assertIn(list_url, breadcrumb)
                 self.assertNotIn(escape(str(record)), breadcrumb)
                 self.assertContains(response, 'core/admin.css')
                 header = html.split('class="ui-record-header"', 1)[1].split('id="content-main"', 1)[0]
@@ -126,3 +128,19 @@ class ModelDetailHeadingTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'id="model-record-title"')
         self.assertContains(response, self.change_url(self.supplier))
+
+    def test_access_management_list_and_create_breadcrumbs_use_tab_hierarchy(self):
+        for kind, model in [('users', get_user_model()), ('groups', Group), ('roles', Role)]:
+            opts = model._meta
+            for url, add in [(reverse('access-management-tab', args=[kind]), False),
+                             (reverse(f'admin:{opts.app_label}_{opts.model_name}_add'), True)]:
+                with self.subTest(url=url):
+                    response = self.client.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    breadcrumb = response.content.decode().split('aria-label="Breadcrumb"', 1)[1].split('</nav>', 1)[0]
+                    self.assertIn('Admin', breadcrumb)
+                    self.assertIn('Access Management', breadcrumb)
+                    self.assertIn(kind.title(), breadcrumb)
+                    self.assertNotIn('Home', breadcrumb)
+                    if add:
+                        self.assertIn(reverse('access-management-tab', args=[kind]), breadcrumb)
